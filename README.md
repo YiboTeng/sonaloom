@@ -1,0 +1,65 @@
+# SonaLoom
+
+面向 **Ableton Live 11 Suite (macOS)** 的 AI 驱动嘻哈/电子自动编曲与 Beat 工程生成系统（Skills-first Agent Plugin + 本地确定性引擎 + Live 11 LOM 控制桥）。
+
+支持双入口融合工作流：
+- **入口 A（正向编曲）**：根据自然语言风格简报，结合曲风蓝图与本机标定音色库，直接编译并在 Ableton Live 11 中生成可编辑分轨 `.als` 工程。
+- **入口 B（Suno / 参考音频 Flip 重铸）**：对 Suno 成品音频或参考曲进行结构分割、旋律清洗/切片，丢弃劣质音频鼓与发虚低频，用本机顶级采样与确定性算子重铸硬核底盘并对齐混音参考。
+
+完整架构设计与分阶段路线图见：[AI驱动DAW嘻哈电子自动编曲系统_总体架构方案.md](docs/AI驱动DAW嘻哈电子自动编曲系统_总体架构方案.md)。
+
+## 目录结构
+
+```text
+sonaloom/
+├─ docs/                            # 架构方案与设计文档
+├─ skills/                          # Agent 控制面（风格企划、音频 Flip、精修迭代、资产标定）
+├─ knowledge/                       # 三层结构化知识库（playbooks / rules / catalog）
+├─ schemas/                         # BeatSpec 与资产索引 JSON Schema
+├─ src/sonaloom/                    # 确定性核心引擎 (Python 3.10+)
+│  ├─ spec/                         # BeatSpec 数据契约与 Schema 强校验
+│  ├─ music/                        # 乐理、Voicing、微律动、808 滑音、过渡手势算子
+│  ├─ audio_flip/                   # 源分离、BPM 校准、MIDI 清洗与重音骨架提取
+│  ├─ bridge/                       # DawBackend 抽象层 + AbletonMcpAdapter（直连外部驱动）
+│  └─ verify/                       # 音频健康体检与 mix-analyzer 闭环适配器
+├─ m4l_devices/                     # Max for Live 内录回听设备 (.amxd)
+├─ scripts/                         # 环境探测、资产基频标定与测试脚本
+└─ tests/                           # 单元测试与离线编译回归测试
+```
+
+## 外部 DAW 驱动安装（与本仓彻底隔离）
+
+`sonaloom` 不嵌入第三方 Remote Script 源码，而是通过 `uvx` 独立安装与升级 `ableton-mcp` 外部驱动（首次需先安装 `uv`）：
+
+```bash
+# 1. 安装 uv / uvx（macOS 推荐官方脚本，秒装）
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+
+# 2. 通过 uvx 安装 Ableton Live 驱动（国内网络建议附带清华镜像源）
+uvx --default-index https://pypi.tuna.tsinghua.edu.cn/simple \
+  --from ableton-mcp ableton-mcp-install-script
+```
+
+安装完成后，在 Ableton Live 11 Suite 中进入 **Preferences → Link Tempo MIDI → Control Surface** 选择 **`AbletonMCP`**（Input / Output 选 `None`）即可。如需自动清理重建 `SL_` 托管轨道，请在 `~/.config/ableton-mcp/safety.json` 中开启 `delete` 权限。后续日常运行 `sonaloom` 时无需再运行 `uvx`，适配器会直接连接 Live 内监听的本地驱动。
+
+## 快速验证
+
+```bash
+PYTHONPATH=src python3 -m sonaloom.cli info
+PYTHONPATH=src python3 scripts/probe_ableton_live.py --mode ping
+PYTHONPATH=src python3 -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json --dry-run
+PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
+
+# 刷新交互式架构与调用链图谱（生成 docs/code-map.html，浏览器直接打开）
+python3 scripts/generate_code_map.py
+```
+
+## 路线图与进度
+
+详细迭代记录与核心决策见：[docs/PROGRESS.md](docs/PROGRESS.md)。
+
+- [x] **迭代一**：通用 JSON `BeatSpec` 契约 + 曲风无关细粒度原子算子 + `SL_` 轨道安全清理 + 4 大曲风 Playbook（Synth Trap / Dark Trap / Memphis / Drill）+ `compose-beat-from-brief` Skill
+- [ ] **迭代二**：本机采样基频自动标定 + `.adg` 宏规范化资产库（Phase 0 实战化）
+- [ ] **迭代三**：混音路由/侧链 + `mix-analyzer` 听觉闭环 + 对话式局部改曲
+- [ ] **迭代四**：Suno / 参考音频智能 Flip 重铸入口集成

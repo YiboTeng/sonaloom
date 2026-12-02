@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SonaLoom 交互式架构与调用链图谱</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-soft: #162033;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: #0b1220;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+  .brand .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+  }
+  .stats { display: flex; gap: 10px; font-size: 12px; color: var(--muted); }
+  .stat-pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .main { display: grid; grid-template-columns: 1fr 420px; min-height: calc(100vh - 70px); }
+  .main.full { grid-template-columns: 1fr; }
+  .canvas-area { padding: 20px 24px; overflow: auto; }
+  .detail-pane {
+    border-left: 1px solid var(--border);
+    background: var(--panel-soft);
+    padding: 18px 20px;
+    overflow-y: auto;
+    max-height: calc(100vh - 70px);
+    position: sticky;
+    top: 70px;
+  }
+  .search-bar {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .layer-group {
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(30, 41, 59, 0.45);
+    padding: 14px 16px;
+  }
+  .layer-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .file-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+  }
+  .file-card {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 11px 13px;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .file-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+  .file-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .file-card.upstream { border-color: var(--ok); background: rgba(52, 211, 153, 0.10); }
+  .file-card.downstream { border-color: var(--warn); background: rgba(251, 191, 36, 0.10); }
+  .file-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600; color: #f8fafc; }
+  .file-doc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .file-meta { font-size: 11px; color: #64748b; margin-top: 6px; display: flex; gap: 10px; }
+  .legend { font-size: 12px; color: var(--muted); margin-bottom: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .btn-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .mini-btn {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--accent);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--accent); }
+  .section-h { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin: 16px 0 8px; }
+  .symbol-card {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .sym-title { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #f8fafc; word-break: break-all; }
+  .sym-sig { color: var(--accent); font-weight: 400; }
+  .sym-doc { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+  .calls-row { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .flow-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+  .flow-item {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .flow-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .flow-step {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 13px 16px;
+    position: relative;
+  }
+  .flow-arrow { text-align: center; color: var(--accent); font-size: 18px; margin: 4px 0; }
+  .io-box {
+    margin-top: 6px;
+    padding: 6px 10px;
+    background: #0f172a;
+    border-left: 3px solid var(--ok);
+    border-radius: 4px;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ok);
+    color: #052e16;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 980px) {
+    .main, .flow-layout { grid-template-columns: 1fr; }
+    .detail-pane { position: static; max-height: none; border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>SonaLoom 交互式架构与调用链图谱</h1>
+    <div class="sub" id="genMeta"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="arch">1. 分层架构与依赖</button>
+    <button class="tab-btn" data-tab="flows">2. 业务功能链路</button>
+    <button class="tab-btn" data-tab="catalog">3. 全量类/方法检索</button>
+  </div>
+  <div class="stats" id="statsBar"></div>
+</header>
+
+<div class="main" id="mainLayout">
+  <div class="canvas-area">
+    <div id="view-arch">
+      <div class="legend">
+        <span><i class="dot" style="background:var(--accent)"></i> 当前选中文件</span>
+        <span><i class="dot" style="background:var(--ok)"></i> 上游调用方（谁导入了它）</span>
+        <span><i class="dot" style="background:var(--warn)"></i> 下游依赖方（它导入了谁）</span>
+        <span>点击任意文件卡片，在右侧查看全部类、方法与内部调用关系</span>
+      </div>
+      <div id="archLayers"></div>
+    </div>
+
+    <div id="view-flows" class="hidden">
+      <div class="flow-layout">
+        <div id="flowList"></div>
+        <div id="flowDetail"></div>
+      </div>
+    </div>
+
+    <div id="view-catalog" class="hidden">
+      <input class="search-bar" id="searchInput" placeholder="按中文说明、文件名、类名或方法名搜索（如：滑音 / BeatSpec / AbletonMcpAdapter / set_tempo）..." />
+      <div id="catalogList"></div>
+    </div>
+  </div>
+
+  <aside class="detail-pane" id="detailPane"></aside>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script id="code-map-data" type="application/json">{"project": "sonaloom", "generated_at": "2026-12-02 23:42:48", "stats": {"files": 19, "classes": 25, "functions_and_methods": 63, "edges": 36}, "layers": {"entry": {"title": "入口与脚本层 (CLI / Scripts)", "order": 0, "color": "#60a5fa"}, "spec": {"title": "曲风契约层 (spec)", "order": 1, "color": "#c084fc"}, "music": {"title": "确定性编曲算子层 (music)", "order": 2, "color": "#34d399"}, "bridge": {"title": "DAW 桥接与渲染层 (bridge)", "order": 3, "color": "#fbbf24"}, "audio_flip": {"title": "音频 Flip 管线层 (audio_flip)", "order": 4, "color": "#f472b6"}, "verify": {"title": "听觉体检闭环层 (verify)", "order": 5, "color": "#fb7185"}}, "files": [{"rel_path": "src/sonaloom/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/__init__.py", "module": "sonaloom", "layer": "entry", "lines": 3, "doc": "SonaLoom：面向 Ableton Live 11 的 AI 驱动自动编曲引擎。", "imports": [], "classes": [], "functions": []}, {"rel_path": "src/sonaloom/audio_flip/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/audio_flip/__init__.py", "module": "sonaloom.audio_flip", "layer": "audio_flip", "lines": 1, "doc": "音频 Flip 管线：源分离、BPM 校准与 MIDI 清洗模块。", "imports": [], "classes": [], "functions": []}, {"rel_path": "src/sonaloom/bridge/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/__init__.py", "module": "sonaloom.bridge", "layer": "bridge", "lines": 29, "doc": "DAW 桥接层对外接口、适配器与工程渲染器。", "imports": ["sonaloom.bridge.ableton_mcp", "sonaloom.bridge.backend", "sonaloom.bridge.models", "sonaloom.bridge.renderer"], "classes": [], "functions": []}, {"rel_path": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "module": "sonaloom.bridge.ableton_mcp", "layer": "bridge", "lines": 278, "doc": "直连外部 AbletonMCP Remote Script 的 DAW 适配器。", "imports": ["sonaloom.bridge.models"], "classes": [{"name": "AbletonMcpError", "line": 22, "bases": ["RuntimeError"], "doc": "外部 AbletonMCP 驱动返回错误状态时抛出的异常。", "fields": [], "methods": []}, {"name": "AbletonMcpAdapter", "line": 26, "bases": [], "doc": "基于本地 TCP JSON 协议与 AbletonMCP 通信的 DawBackend 实现。", "fields": [], "methods": [{"name": "__init__", "line": 33, "signature": "(host: str, port: int, timeout: float, transport: TransportFn | None) -> None", "doc": "（暂无说明）", "calls": []}, {"name": "_tcp_send", "line": 45, "signature": "(command_type: str, params: dict[str, Any]) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["encode", "create_connection", "settimeout", "sendall", "dumps", "recv", "append", "AbletonMcpError", "loads", "decode", "join"]}, {"name": "_call", "line": 61, "signature": "(command_type: str, params: dict[str, Any] | None) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_transport", "get", "AbletonMcpError"]}, {"name": "handshake", "line": 67, "signature": "() -> DriverInfo", "doc": "查询外部驱动版本与支持的 capabilities 列表。", "calls": ["_call", "DriverInfo", "tuple"]}, {"name": "get_session_info", "line": 78, "signature": "() -> SessionInfo", "doc": "读取当前 Live 工程的 BPM、轨道数量与走带信息。", "calls": ["_call", "SessionInfo"]}, {"name": "list_tracks", "line": 89, "signature": "() -> list[TrackSummary]", "doc": "获取当前工程中所有常规轨道的索引、名称与 target_id。", "calls": ["_call", "TrackSummary"]}, {"name": "delete_tracks_by_prefix", "line": 102, "signature": "(prefix: str) -> list[str]", "doc": "仅删除名称以指定前缀（默认 SL_）开头的托管轨道，绝不触碰用户自有轨道。", "calls": ["reversed", "list", "_call", "append", "list_tracks", "startswith"]}, {"name": "set_tempo", "line": 119, "signature": "(bpm: float) -> float", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "create_midi_track", "line": 122, "signature": "(name: str | None, index: int) -> int", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "create_audio_track", "line": 128, "signature": "(name: str | None, index: int) -> int", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "create_clip", "line": 134, "signature": "(track_index: int, clip_index: int, length_beats: float, name: str | None) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "add_notes", "line": 152, "signature": "(track_index: int, clip_index: int, notes: Sequence[MidiNote]) -> int", "doc": "（暂无说明）", "calls": ["_call", "to_payload"]}, {"name": "duplicate_clip_to_arrangement", "line": 168, "signature": "(track_index: int, clip_index: int, destination_beat: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "create_locator", "line": 183, "signature": "(name: str, beat: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "list_browser_items", "line": 186, "signature": "(path: str) -> list[BrowserItem]", "doc": "（暂无说明）", "calls": ["_call", "BrowserItem"]}, {"name": "load_browser_item", "line": 198, "signature": "(track_index: int, item_uri: str) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "get_device_chain", "line": 204, "signature": "(track_index: int) -> list[DeviceInfo]", "doc": "（暂无说明）", "calls": ["_call", "enumerate", "tuple", "append", "DeviceInfo", "DeviceParameter", "get"]}, {"name": "set_device_parameter", "line": 229, "signature": "(track_index: int, device_index: int, parameter_index: int, value: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "set_track_mixer", "line": 246, "signature": "(track_index: int, *, volume_db: float | None, panning: float | None, mute: bool | None, solo: bool | None, sends: dict[int, float] | None) -> dict[str, Any]", "doc": "（暂无说明）", "calls": ["_call", "str", "items"]}, {"name": "switch_to_arrangement_view", "line": 271, "signature": "() -> None", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "start_playback", "line": 274, "signature": "() -> None", "doc": "（暂无说明）", "calls": ["_call"]}, {"name": "stop_playback", "line": 277, "signature": "() -> None", "doc": "（暂无说明）", "calls": ["_call"]}]}], "functions": []}, {"rel_path": "src/sonaloom/bridge/backend.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/backend.py", "module": "sonaloom.bridge.backend", "layer": "bridge", "lines": 87, "doc": "与具体宿主解耦的 DAW 后端抽象协议（DawBackend）。", "imports": ["sonaloom.bridge.models"], "classes": [{"name": "DawBackend", "line": 17, "bases": ["Protocol"], "doc": "SonaLoom 编曲引擎驱动 DAW 所需的最小能力契约。", "fields": [], "methods": [{"name": "handshake", "line": 20, "signature": "() -> DriverInfo", "doc": "（暂无说明）", "calls": []}, {"name": "get_session_info", "line": 22, "signature": "() -> SessionInfo", "doc": "（暂无说明）", "calls": []}, {"name": "list_tracks", "line": 24, "signature": "() -> list[TrackSummary]", "doc": "（暂无说明）", "calls": []}, {"name": "delete_tracks_by_prefix", "line": 26, "signature": "(prefix: str) -> list[str]", "doc": "（暂无说明）", "calls": []}, {"name": "set_tempo", "line": 28, "signature": "(bpm: float) -> float", "doc": "（暂无说明）", "calls": []}, {"name": "create_midi_track", "line": 30, "signature": "(name: str | None, index: int) -> int", "doc": "（暂无说明）", "calls": []}, {"name": "create_audio_track", "line": 32, "signature": "(name: str | None, index: int) -> int", "doc": "（暂无说明）", "calls": []}, {"name": "create_clip", "line": 34, "signature": "(track_index: int, clip_index: int, length_beats: float, name: str | None) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "add_notes", "line": 42, "signature": "(track_index: int, clip_index: int, notes: Sequence[MidiNote]) -> int", "doc": "（暂无说明）", "calls": []}, {"name": "duplicate_clip_to_arrangement", "line": 49, "signature": "(track_index: int, clip_index: int, destination_beat: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "create_locator", "line": 56, "signature": "(name: str, beat: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "list_browser_items", "line": 58, "signature": "(path: str) -> list[BrowserItem]", "doc": "（暂无说明）", "calls": []}, {"name": "load_browser_item", "line": 60, "signature": "(track_index: int, item_uri: str) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "get_device_chain", "line": 62, "signature": "(track_index: int) -> list[DeviceInfo]", "doc": "（暂无说明）", "calls": []}, {"name": "set_device_parameter", "line": 64, "signature": "(track_index: int, device_index: int, parameter_index: int, value: float) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "set_track_mixer", "line": 72, "signature": "(track_index: int, *, volume_db: float | None, panning: float | None, mute: bool | None, solo: bool | None, sends: dict[int, float] | None) -> dict[str, Any]", "doc": "（暂无说明）", "calls": []}, {"name": "switch_to_arrangement_view", "line": 83, "signature": "() -> None", "doc": "（暂无说明）", "calls": []}, {"name": "start_playback", "line": 85, "signature": "() -> None", "doc": "（暂无说明）", "calls": []}, {"name": "stop_playback", "line": 87, "signature": "() -> None", "doc": "（暂无说明）", "calls": []}]}], "functions": []}, {"rel_path": "src/sonaloom/bridge/models.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/models.py", "module": "sonaloom.bridge.models", "layer": "bridge", "lines": 91, "doc": "DAW 桥接层通用的领域数据模型。", "imports": [], "classes": [{"name": "MidiNote", "line": 10, "bases": [], "doc": "对齐 Ableton Live Clip 拍点坐标的单条 MIDI 音符事件。", "fields": ["pitch: int", "start_time: float", "duration: float", "velocity: int", "mute: bool"], "methods": [{"name": "to_payload", "line": 19, "signature": "() -> dict[str, Any]", "doc": "序列化为 AbletonMCP 的 JSON 协议字典。", "calls": []}]}, {"name": "DriverInfo", "line": 31, "bases": [], "doc": "外部 DAW 驱动握手返回的版本与能力元数据。", "fields": ["name: str", "version: str", "protocol_version: int", "port: int", "capabilities: tuple[str, ...]"], "methods": []}, {"name": "SessionInfo", "line": 42, "bases": [], "doc": "当前 DAW 工程的曲速、轨道数与走带状态快照。", "fields": ["tempo: float", "track_count: int", "return_track_count: int", "is_playing: bool", "current_song_time: float"], "methods": []}, {"name": "BrowserItem", "line": 53, "bases": [], "doc": "Ableton Browser 树中的可浏览目录或可加载项。", "fields": ["name: str", "uri: str", "is_folder: bool", "is_loadable: bool"], "methods": []}, {"name": "DeviceParameter", "line": 63, "bases": [], "doc": "原生设备或第三方插件对外暴露的单个参数。", "fields": ["index: int", "name: str", "value: float", "min_value: float", "max_value: float", "display: str"], "methods": []}, {"name": "DeviceInfo", "line": 75, "bases": [], "doc": "轨道设备链中的单个设备及其参数列表。", "fields": ["index: int", "name: str", "class_name: str", "parameters: tuple[DeviceParameter, ...]"], "methods": []}, {"name": "TrackSummary", "line": 85, "bases": [], "doc": "工程中单条常规轨道的概览与身份令牌（target_id）。", "fields": ["index: int", "name: str", "target_id: str", "track_type: str"], "methods": []}], "functions": []}, {"rel_path": "src/sonaloom/bridge/renderer.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/renderer.py", "module": "sonaloom.bridge.renderer", "layer": "bridge", "lines": 106, "doc": "将编译后的 CompiledBeat 通过 DawBackend 实时渲染到 DAW 工程。", "imports": ["sonaloom.bridge.backend", "sonaloom.music.compiler"], "classes": [], "functions": [{"name": "_apply_effect_params", "line": 13, "signature": "(daw: DawBackend, track_index: int, device_index: int, overrides: dict[str, float]) -> dict[str, float]", "doc": "按参数名称匹配设备已暴露的旋钮并写入归一化值。", "calls": ["get_device_chain", "items", "set_device_parameter"]}, {"name": "render_beat_to_daw", "line": 33, "signature": "(compiled: CompiledBeat, daw: DawBackend, *, replace_managed: bool, auto_play: bool, include_locators: bool) -> dict[str, Any]", "doc": "在 DAW 中清理旧 SL_ 轨道（可选）并建轨、加载音源与效果链、写入 MIDI 与 Arrangement。", "calls": ["set_tempo", "switch_to_arrangement_view", "delete_tracks_by_prefix", "create_midi_track", "load_browser_item", "enumerate", "set_track_mixer", "append", "start_playback", "int", "startswith", "_apply_effect_params", "create_clip", "add_notes", "duplicate_clip_to_arrangement", "create_locator", "len"]}]}, {"rel_path": "src/sonaloom/cli.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/cli.py", "module": "sonaloom.cli", "layer": "entry", "lines": 108, "doc": "SonaLoom 命令行入口（CLI）。", "imports": ["sonaloom", "sonaloom.bridge", "sonaloom.music", "sonaloom.spec"], "classes": [], "functions": [{"name": "build_parser", "line": 16, "signature": "() -> argparse.ArgumentParser", "doc": "（暂无说明）", "calls": ["ArgumentParser", "add_argument", "add_subparsers", "add_parser"]}, {"name": "main", "line": 54, "signature": "(argv: Sequence[str] | None) -> int", "doc": "（暂无说明）", "calls": ["build_parser", "parse_args", "print_help", "print", "load_beat_spec", "compile_beat", "AbletonMcpAdapter", "render_beat_to_daw", "dumps", "split", "int", "len", "sum"]}]}, {"rel_path": "src/sonaloom/music/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/__init__.py", "module": "sonaloom.music", "layer": "music", "lines": 37, "doc": "曲风无关的细粒度音乐原子算子与整曲编译器。", "imports": ["sonaloom.music.chords", "sonaloom.music.compiler", "sonaloom.music.drums", "sonaloom.music.melodic", "sonaloom.music.theory"], "classes": [], "functions": []}, {"rel_path": "src/sonaloom/music/chords.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/chords.py", "module": "sonaloom.music.chords", "layer": "music", "lines": 38, "doc": "和弦乐段原子算子：Voicing 展开、微扫弦错拍与段尾抽空。", "imports": ["sonaloom.bridge.models", "sonaloom.music.theory", "sonaloom.spec.models"], "classes": [], "functions": [{"name": "apply_dropout", "line": 10, "signature": "(notes: list[MidiNote], total_beats: float, dropout_last_beats: float) -> list[MidiNote]", "doc": "裁剪乐段末尾指定拍数内的音符，用于制造段落切入前的静默张力（Drop-out）。", "calls": []}, {"name": "compile_chord_pattern", "line": 18, "signature": "(pattern: ChordPattern) -> list[MidiNote]", "doc": "将声明式 ChordPattern 编译为带 Voicing 与微扫弦的 MIDI 音符列表。", "calls": ["apply_dropout", "voice_chord", "enumerate", "append", "MidiNote", "round", "min"]}]}, {"rel_path": "src/sonaloom/music/compiler.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/compiler.py", "module": "sonaloom.music.compiler", "layer": "music", "lines": 142, "doc": "通用 BeatSpec 整曲编译器：将曲风无关蓝图编译为去重 Session Clip 与 Arrangement 计划。", "imports": ["sonaloom.bridge.models", "sonaloom.music.chords", "sonaloom.music.drums", "sonaloom.music.melodic", "sonaloom.spec.models"], "classes": [{"name": "CompiledClip", "line": 22, "bases": [], "doc": "待写入 Session 槽位的 MIDI Clip（后续再铺排至 Arrangement）。", "fields": ["slot_index: int", "name: str", "length_beats: float", "notes: tuple[MidiNote, ...]"], "methods": []}, {"name": "ArrangementPlacement", "line": 32, "bases": [], "doc": "Arrangement 时间线上的段落放置坐标，引用对应的 Session 槽位。", "fields": ["slot_index: int", "start_beat: float"], "methods": []}, {"name": "CompiledTrack", "line": 40, "bases": [], "doc": "单条轨道编译完成后的全量数据。", "fields": ["spec: TrackSpec", "clips: tuple[CompiledClip, ...]", "placements: tuple[ArrangementPlacement, ...]"], "methods": []}, {"name": "LocatorMarker", "line": 49, "bases": [], "doc": "Arrangement 段落标记点。", "fields": ["name: str", "beat: float"], "methods": []}, {"name": "CompiledBeat", "line": 57, "bases": [], "doc": "整首工程编译产物，可直接交由 DawBackend 渲染执行。", "fields": ["title: str", "genre: str", "bpm: float", "total_beats: float", "tracks: tuple[CompiledTrack, ...]", "locators: tuple[LocatorMarker, ...]"], "methods": []}], "functions": [{"name": "_compile_pattern", "line": 68, "signature": "(pattern: PatternSpec, spec: BeatSpec) -> list[MidiNote]", "doc": "（暂无说明）", "calls": ["isinstance", "ValueError", "compile_drum_pattern", "compile_chord_pattern", "compile_melodic_pattern", "type"]}, {"name": "compile_beat", "line": 78, "signature": "(spec: BeatSpec) -> CompiledBeat", "doc": "按 arrangement 段落矩阵展开各轨道乐段，并对相同 pattern_id 的 Session Clip 去重复用。", "calls": ["CompiledBeat", "append", "LocatorMarker", "get", "CompiledTrack", "tuple", "len", "_compile_pattern", "CompiledClip", "ArrangementPlacement"]}]}, {"rel_path": "src/sonaloom/music/drums.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/drums.py", "module": "sonaloom.music.drums", "layer": "music", "lines": 77, "doc": "鼓组原子算子：步进展开、滚奏生成、Swing 微偏移、力度人性化与段尾抽空。", "imports": ["sonaloom.bridge.models", "sonaloom.music.chords", "sonaloom.spec.models"], "classes": [], "functions": [{"name": "apply_swing_time", "line": 24, "signature": "(beat: float, swing: float) -> float", "doc": "对落在奇数八分/十六分弱拍上的鼓点施加确定性 Swing 微延迟。", "calls": ["round", "abs"]}, {"name": "humanize_velocity", "line": 34, "signature": "(base_vel: int, beat: float, amount: float, drum: str) -> int", "doc": "按强弱拍位置施加确定性力度起伏（保持 Kick/Clap 稳定，让 Hi-Hat 更有律动呼吸）。", "calls": ["max", "int", "min", "abs", "round"]}, {"name": "compile_drum_pattern", "line": 44, "signature": "(pattern: DrumPattern, default_swing: float) -> list[MidiNote]", "doc": "将声明式 DrumPattern 编译为带滚奏、Swing 与抽空的精确鼓组 MIDI 列表。", "calls": ["items", "apply_dropout", "range", "append", "int", "MidiNote", "max", "apply_swing_time", "humanize_velocity", "round", "min"]}]}, {"rel_path": "src/sonaloom/music/melodic.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/melodic.py", "module": "sonaloom.music.melodic", "layer": "music", "lines": 42, "doc": "旋律与 808 通用原子算子：音名解析、调式吸附、音区约束与 Legato 滑音重叠。", "imports": ["sonaloom.bridge.models", "sonaloom.music.chords", "sonaloom.music.theory", "sonaloom.spec.models"], "classes": [], "functions": [{"name": "compile_melodic_pattern", "line": 11, "signature": "(pattern: MelodicPattern, *, key_root: str, scale: str) -> list[MidiNote]", "doc": "将 MelodicPattern 编译为调式合法、音区安全、带精确 Legato 滑音重叠的 MIDI 列表。", "calls": ["sorted", "enumerate", "apply_dropout", "parse_pitch", "clamp_octave_range", "append", "snap_pitch_to_scale", "round", "MidiNote", "len", "max"]}]}, {"rel_path": "src/sonaloom/music/theory.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/theory.py", "module": "sonaloom.music.theory", "layer": "music", "lines": 129, "doc": "基础乐理原子函数：音名解析、调式吸附与和弦 Voicing 排列。", "imports": [], "classes": [], "functions": [{"name": "parse_pitch", "line": 52, "signature": "(pitch: Union[str, int]) -> int", "doc": "将音名字符串（如 'F#1'、'Bb3'）或整数直接转换为 MIDI 音高（C3=48, C4=60）。", "calls": ["isinstance", "len", "int"]}, {"name": "snap_pitch_to_scale", "line": 63, "signature": "(midi_pitch: int, key_root: str, scale: str) -> int", "doc": "将任意 MIDI 音高吸附到最近的调内合法音。", "calls": []}, {"name": "clamp_octave_range", "line": 78, "signature": "(midi_pitch: int, octave_min: int | None, octave_max: int | None) -> int", "doc": "按八度平移音高，将其约束在目标八度区间内（防止 808 过低发糊或过高变薄）。", "calls": []}, {"name": "parse_chord_symbol", "line": 91, "signature": "(symbol: str) -> tuple[int, tuple[int, ...]]", "doc": "解析和弦标记（如 'F#m9'、'C5'、'Dmadd9'），返回 (pitch_class, intervals)。", "calls": ["len"]}, {"name": "voice_chord", "line": 100, "signature": "(symbol: str, *, base_octave: int, voicing: str, omit_root: bool) -> list[int]", "doc": "按指定声部排列策略生成和弦 MIDI 音高列表。", "calls": ["parse_chord_symbol", "sorted", "len"]}]}, {"rel_path": "src/sonaloom/spec/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/spec/__init__.py", "module": "sonaloom.spec", "layer": "spec", "lines": 32, "doc": "BeatSpec 数据契约与 JSON 加载器。", "imports": ["sonaloom.spec.loader", "sonaloom.spec.models"], "classes": [], "functions": []}, {"rel_path": "src/sonaloom/spec/loader.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/spec/loader.py", "module": "sonaloom.spec.loader", "layer": "spec", "lines": 140, "doc": "BeatSpec JSON 解析与文件加载器。", "imports": ["sonaloom.spec.models"], "classes": [], "functions": [{"name": "_parse_pattern", "line": 24, "signature": "(raw: dict[str, Any]) -> PatternSpec", "doc": "按 kind 字段将原始字典反序列化为对应的乐段模型。", "calls": ["int", "get", "ValueError", "tuple", "DrumPattern", "ChordPattern", "MelodicPattern", "items", "DrumRoll", "float", "ChordEvent", "bool", "MelodicNote"]}, {"name": "parse_beat_spec", "line": 97, "signature": "(data: dict[str, Any]) -> BeatSpec", "doc": "将 JSON 字典解析为强类型 BeatSpec 对象。", "calls": ["tuple", "BeatSpec", "_parse_pattern", "TrackSpec", "items", "ArrangementSection", "get", "float", "int", "dict", "EffectSpec"]}, {"name": "load_beat_spec", "line": 137, "signature": "(path: str | Path) -> BeatSpec", "doc": "从磁盘 JSON 文件加载 BeatSpec。", "calls": ["loads", "parse_beat_spec", "read_text", "Path"]}]}, {"rel_path": "src/sonaloom/spec/models.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/spec/models.py", "module": "sonaloom.spec.models", "layer": "spec", "lines": 126, "doc": "曲风无关的声明式 BeatSpec v1.0 数据模型。", "imports": [], "classes": [{"name": "EffectSpec", "line": 10, "bases": [], "doc": "效果器插件 URI 及按参数名指定的归一化旋钮值。", "fields": ["uri: str", "params: dict[str, float]"], "methods": []}, {"name": "TrackSpec", "line": 18, "bases": [], "doc": "单条轨道的标识、命名（须以 SL_ 开头）、音源、效果链及初始混音参数。", "fields": ["id: str", "name: str", "instrument_uri: str", "effects: tuple[EffectSpec, ...]", "volume_db: float", "panning: float"], "methods": []}, {"name": "DrumRoll", "line": 30, "bases": [], "doc": "局部鼓组滚奏修饰指令（支持 1/32 碎镲、三连音滚奏等）。", "fields": ["drum: str", "start: float", "count: int", "step: float", "velocity_start: int", "velocity_end: int"], "methods": []}, {"name": "DrumPattern", "line": 42, "bases": [], "doc": "鼓组乐段：由 Agent 指定各打击件套拍点与局部滚奏，算子执行 Swing/人性化/抽空。", "fields": ["bars: int", "hits: dict[str, tuple[float, ...]]", "rolls: tuple[DrumRoll, ...]", "swing: float | None", "velocity_humanize: float", "dropout_last_beats: float"], "methods": []}, {"name": "ChordEvent", "line": 54, "bases": [], "doc": "单次和弦触发事件，以乐段内绝对拍点定位。", "fields": ["start: float", "symbol: str", "duration: float", "velocity: int"], "methods": []}, {"name": "ChordPattern", "line": 64, "bases": [], "doc": "和声乐段：由 Agent 指定和弦进行与触发节奏，算子执行 Voicing 排列与微扫弦。", "fields": ["bars: int", "events: tuple[ChordEvent, ...]", "base_octave: int", "voicing: str", "strum_beats: float", "omit_root: bool", "dropout_last_beats: float"], "methods": []}, {"name": "MelodicNote", "line": 77, "bases": [], "doc": "单音旋律或 808 音符骨架，支持音名（如 'F#1'）或 MIDI 编号，并可标记滑音。", "fields": ["pitch: Union[str, int]", "start: float", "duration: float", "velocity: int", "glide: bool"], "methods": []}, {"name": "MelodicPattern", "line": 88, "bases": [], "doc": "旋律/808 通用乐段：算子负责调式吸附、音区约束、Legato 滑音重叠与段尾抽空。", "fields": ["bars: int", "notes: tuple[MelodicNote, ...]", "snap_to_scale: bool", "glide_overlap_beats: float", "octave_min: int | None", "octave_max: int | None", "dropout_last_beats: float"], "methods": []}, {"name": "ArrangementSection", "line": 104, "bases": [], "doc": "整曲时间线上的单个段落，将各轨道 id 映射到对应的 pattern 名称。", "fields": ["name: str", "bars: int", "clips: dict[str, str]"], "methods": []}, {"name": "BeatSpec", "line": 113, "bases": [], "doc": "整首编曲工程的声明式 JSON 顶层蓝图。", "fields": ["schema_version: str", "title: str", "genre: str", "bpm: float", "key_root: str", "scale: str", "tracks: tuple[TrackSpec, ...]", "patterns: dict[str, PatternSpec]", "arrangement: tuple[ArrangementSection, ...]", "swing: float", "mode: str"], "methods": []}], "functions": []}, {"rel_path": "src/sonaloom/verify/__init__.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/verify/__init__.py", "module": "sonaloom.verify", "layer": "verify", "lines": 1, "doc": "音频健康体检与 mix-analyzer 闭环验证模块。", "imports": [], "classes": [], "functions": []}, {"rel_path": "scripts/probe_ableton_live.py", "abs_path": "/Users/aizen/projects/sonaloom/scripts/probe_ableton_live.py", "module": "scripts.probe_ableton_live", "layer": "entry", "lines": 54, "doc": "用于验证 Ableton Live 11 驱动连通性的轻量探测脚本。", "imports": ["sonaloom.bridge"], "classes": [], "functions": [{"name": "main", "line": 13, "signature": "(argv: list[str] | None) -> int", "doc": "（暂无说明）", "calls": ["ArgumentParser", "add_argument", "parse_args", "AbletonMcpAdapter", "print", "asdict", "set_tempo", "create_midi_track", "load_browser_item", "create_clip", "add_notes", "duplicate_clip_to_arrangement", "switch_to_arrangement_view", "dumps", "handshake", "get_session_info", "MidiNote", "enumerate", "round"]}]}], "edges": [{"source": "src/sonaloom/bridge/__init__.py", "target": "src/sonaloom/bridge/ableton_mcp.py"}, {"source": "src/sonaloom/bridge/__init__.py", "target": "src/sonaloom/bridge/backend.py"}, {"source": "src/sonaloom/bridge/__init__.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/bridge/__init__.py", "target": "src/sonaloom/bridge/renderer.py"}, {"source": "src/sonaloom/bridge/ableton_mcp.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/bridge/backend.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/bridge/renderer.py", "target": "src/sonaloom/bridge/backend.py"}, {"source": "src/sonaloom/bridge/renderer.py", "target": "src/sonaloom/music/compiler.py"}, {"source": "src/sonaloom/cli.py", "target": "src/sonaloom/__init__.py"}, {"source": "src/sonaloom/cli.py", "target": "src/sonaloom/bridge/__init__.py"}, {"source": "src/sonaloom/cli.py", "target": "src/sonaloom/music/__init__.py"}, {"source": "src/sonaloom/cli.py", "target": "src/sonaloom/spec/__init__.py"}, {"source": "src/sonaloom/music/__init__.py", "target": "src/sonaloom/music/chords.py"}, {"source": "src/sonaloom/music/__init__.py", "target": "src/sonaloom/music/compiler.py"}, {"source": "src/sonaloom/music/__init__.py", "target": "src/sonaloom/music/drums.py"}, {"source": "src/sonaloom/music/__init__.py", "target": "src/sonaloom/music/melodic.py"}, {"source": "src/sonaloom/music/__init__.py", "target": "src/sonaloom/music/theory.py"}, {"source": "src/sonaloom/music/chords.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/music/chords.py", "target": "src/sonaloom/music/theory.py"}, {"source": "src/sonaloom/music/chords.py", "target": "src/sonaloom/spec/models.py"}, {"source": "src/sonaloom/music/compiler.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/music/compiler.py", "target": "src/sonaloom/music/chords.py"}, {"source": "src/sonaloom/music/compiler.py", "target": "src/sonaloom/music/drums.py"}, {"source": "src/sonaloom/music/compiler.py", "target": "src/sonaloom/music/melodic.py"}, {"source": "src/sonaloom/music/compiler.py", "target": "src/sonaloom/spec/models.py"}, {"source": "src/sonaloom/music/drums.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/music/drums.py", "target": "src/sonaloom/music/chords.py"}, {"source": "src/sonaloom/music/drums.py", "target": "src/sonaloom/spec/models.py"}, {"source": "src/sonaloom/music/melodic.py", "target": "src/sonaloom/bridge/models.py"}, {"source": "src/sonaloom/music/melodic.py", "target": "src/sonaloom/music/chords.py"}, {"source": "src/sonaloom/music/melodic.py", "target": "src/sonaloom/music/theory.py"}, {"source": "src/sonaloom/music/melodic.py", "target": "src/sonaloom/spec/models.py"}, {"source": "src/sonaloom/spec/__init__.py", "target": "src/sonaloom/spec/loader.py"}, {"source": "src/sonaloom/spec/__init__.py", "target": "src/sonaloom/spec/models.py"}, {"source": "src/sonaloom/spec/loader.py", "target": "src/sonaloom/spec/models.py"}, {"source": "scripts/probe_ableton_live.py", "target": "src/sonaloom/bridge/__init__.py"}], "flows": [{"id": "entry_a_render", "name": "入口 A：标准 JSON BeatSpec 通用编曲与渲染链路", "summary": "从 CLI 读取 Agent 生成的标准 BeatSpec JSON，经曲风无关的细粒度音乐原子算子编译，自动清理旧 SL_ 轨道并渲染至 Ableton Live 11。", "trigger": "PYTHONPATH=src python3 -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json", "steps": [{"stage": "1. CLI 入口解析", "file": "src/sonaloom/cli.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/cli.py", "symbol": "main", "line": 54, "signature": "(argv: Sequence[str] | None) -> int", "doc": "（暂无说明）", "io": "命令行参数 (render <spec.json> / --dry-run / --keep-existing / --play) -> 调度编译与渲染", "resolved": true}, {"stage": "2. 加载标准 BeatSpec JSON", "file": "src/sonaloom/spec/loader.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/spec/loader.py", "symbol": "load_beat_spec", "line": 137, "signature": "(path: str | Path) -> BeatSpec", "doc": "从磁盘 JSON 文件加载 BeatSpec。", "io": "BeatSpec v1.0 JSON 文件 -> 强类型 BeatSpec（轨道 URI、patterns 与 arrangement）", "resolved": true}, {"stage": "3. 整曲编译与槽位去重", "file": "src/sonaloom/music/compiler.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/compiler.py", "symbol": "compile_beat", "line": 78, "signature": "(spec: BeatSpec) -> CompiledBeat", "doc": "按 arrangement 段落矩阵展开各轨道乐段，并对相同 pattern_id 的 Session Clip 去重复用。", "io": "BeatSpec -> 按段落矩阵调用细粒度原子算子 -> CompiledBeat", "resolved": true}, {"stage": "3a. 和弦 Voicing 与微扫弦算子", "file": "src/sonaloom/music/chords.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/chords.py", "symbol": "compile_chord_pattern", "line": 18, "signature": "(pattern: ChordPattern) -> list[MidiNote]", "doc": "将声明式 ChordPattern 编译为带 Voicing 与微扫弦的 MIDI 音符列表。", "io": "ChordPattern -> Voicing 排列 + 微扫弦错拍 + 段尾抽空", "resolved": true}, {"stage": "3b. 鼓组步进、滚奏与 Swing 算子", "file": "src/sonaloom/music/drums.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/drums.py", "symbol": "compile_drum_pattern", "line": 44, "signature": "(pattern: DrumPattern, default_swing: float) -> list[MidiNote]", "doc": "将声明式 DrumPattern 编译为带滚奏、Swing 与抽空的精确鼓组 MIDI 列表。", "io": "DrumPattern -> 主拍点展开 + 局部碎镲滚奏 + Swing 微偏移 + 力度起伏", "resolved": true}, {"stage": "3c. 旋律与 808 通用滑音算子", "file": "src/sonaloom/music/melodic.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/music/melodic.py", "symbol": "compile_melodic_pattern", "line": 11, "signature": "(pattern: MelodicPattern, *, key_root: str, scale: str) -> list[MidiNote]", "doc": "将 MelodicPattern 编译为调式合法、音区安全、带精确 Legato 滑音重叠的 MIDI 列表。", "io": "MelodicPattern -> 音名解析 + 调式吸附 + 音区保护 + Legato 滑音重叠", "resolved": true}, {"stage": "4. DAW 工程渲染编排", "file": "src/sonaloom/bridge/renderer.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/renderer.py", "symbol": "render_beat_to_daw", "line": 33, "signature": "(compiled: CompiledBeat, daw: DawBackend, *, replace_managed: bool, auto_play: bool, include_locators: bool) -> dict[str, Any]", "doc": "在 DAW 中清理旧 SL_ 轨道（可选）并建轨、加载音源与效果链、写入 MIDI 与 Arrangement。", "io": "清理旧 SL_ 轨道 -> 建轨、载音源/FX、调旋钮、写 Clip、铺时间线、调电平", "resolved": true}, {"stage": "5. 托管轨道安全清理（仅删 SL_）", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter.delete_tracks_by_prefix", "line": 102, "signature": "(prefix: str) -> list[str]", "doc": "仅删除名称以指定前缀（默认 SL_）开头的托管轨道，绝不触碰用户自有轨道。", "io": "倒序删除 SL_ 前缀轨道，绝对保护所有非 SL_ 用户轨道", "resolved": true}, {"stage": "6. 外部驱动 TCP 通讯", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter._tcp_send", "line": 45, "signature": "(command_type: str, params: dict[str, Any]) -> dict[str, Any]", "doc": "（暂无说明）", "io": "JSON 命令包 -> 本地 127.0.0.1:9877 -> Ableton Live 11 实时执行", "resolved": true}]}, {"id": "driver_probe", "name": "外部驱动握手与连通性探测链路", "summary": "零第三方依赖验证本机 Ableton Live 11 Suite 内的外部 AbletonMCP 驱动是否在线，读取驱动能力列表与当前工程快照。", "trigger": "PYTHONPATH=src python3 scripts/probe_ableton_live.py --mode ping", "steps": [{"stage": "1. 探测脚本入口", "file": "scripts/probe_ableton_live.py", "abs_path": "/Users/aizen/projects/sonaloom/scripts/probe_ableton_live.py", "symbol": "main", "line": 13, "signature": "(argv: list[str] | None) -> int", "doc": "（暂无说明）", "io": "host / port / mode -> 初始化 AbletonMcpAdapter", "resolved": true}, {"stage": "2. 驱动握手校验", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter.handshake", "line": 67, "signature": "() -> DriverInfo", "doc": "查询外部驱动版本与支持的 capabilities 列表。", "io": "get_script_info -> DriverInfo（版本号、60 项 capabilities）", "resolved": true}, {"stage": "3. 工程状态快照", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter.get_session_info", "line": 78, "signature": "() -> SessionInfo", "doc": "读取当前 Live 工程的 BPM、轨道数量与走带信息。", "io": "get_session_info -> SessionInfo（BPM、轨道数、播放状态）", "resolved": true}]}, {"id": "mixer_safety_write", "name": "轨道混音台安全写入链路（target_id 校验）", "summary": "封装 AbletonMCP v1.9.0 的防误写机制：写入音量/声像/静音前先读取轨道 target_id，确保操作命中正确轨道。", "trigger": "daw.set_track_mixer(track_index, volume_db=-6.5, panning=0.0)", "steps": [{"stage": "1. 混音台写入入口", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter.set_track_mixer", "line": 246, "signature": "(track_index: int, *, volume_db: float | None, panning: float | None, mute: bool | None, solo: bool | None, sends: dict[int, float] | None) -> dict[str, Any]", "doc": "（暂无说明）", "io": "先调 get_mixer_state 取 target_id -> 组装参数调 set_track_mixer", "resolved": true}, {"stage": "2. 协议统一调度与错误转换", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter._call", "line": 61, "signature": "(command_type: str, params: dict[str, Any] | None) -> dict[str, Any]", "doc": "（暂无说明）", "io": "检查 status == success -> 返回 result 或抛出 AbletonMcpError", "resolved": true}, {"stage": "3. 本地 Socket 收发", "file": "src/sonaloom/bridge/ableton_mcp.py", "abs_path": "/Users/aizen/projects/sonaloom/src/sonaloom/bridge/ableton_mcp.py", "symbol": "AbletonMcpAdapter._tcp_send", "line": 45, "signature": "(command_type: str, params: dict[str, Any]) -> dict[str, Any]", "doc": "（暂无说明）", "io": "UTF-8 JSON 帧 -> 127.0.0.1:9877", "resolved": true}]}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById("code-map-data").textContent);
+const fileMap = Object.fromEntries(DATA.files.map(f => [f.rel_path, f]));
+let selectedFile = DATA.files.find(f => f.rel_path === "src/sonaloom/cli.py")?.rel_path || DATA.files[0]?.rel_path;
+let activeFlowId = DATA.flows[0]?.id || null;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+function copyLoc(relPath, line) {
+  const text = `${relPath}:${line}`;
+  navigator.clipboard?.writeText(text).then(() => showToast(`已复制 ${text}`));
+}
+
+function ideaUrl(absPath, line) {
+  return `idea://open?file=${encodeURIComponent(absPath)}&line=${line}`;
+}
+
+function renderHeader() {
+  document.getElementById("genMeta").textContent = `由 Python AST 自动扫描生成 · 更新时间：${DATA.generated_at}`;
+  const s = DATA.stats;
+  document.getElementById("statsBar").innerHTML = `
+    <span class="stat-pill">文件 ${s.files}</span>
+    <span class="stat-pill">类 ${s.classes}</span>
+    <span class="stat-pill">函数/方法 ${s.functions_and_methods}</span>
+    <span class="stat-pill">内部依赖 ${s.edges}</span>
+  `;
+}
+
+function getRelations(relPath) {
+  const upstream = new Set(DATA.edges.filter(e => e.target === relPath).map(e => e.source));
+  const downstream = new Set(DATA.edges.filter(e => e.source === relPath).map(e => e.target));
+  return { upstream, downstream };
+}
+
+function renderArch() {
+  const container = document.getElementById("archLayers");
+  const { upstream, downstream } = getRelations(selectedFile);
+  const layers = Object.entries(DATA.layers).sort((a, b) => a[1].order - b[1].order);
+
+  container.innerHTML = layers.map(([layerKey, meta]) => {
+    const layerFiles = DATA.files.filter(f => f.layer === layerKey);
+    if (!layerFiles.length) return "";
+    const cards = layerFiles.map(f => {
+      const cls = [
+        "file-card",
+        f.rel_path === selectedFile ? "selected" : "",
+        upstream.has(f.rel_path) ? "upstream" : "",
+        downstream.has(f.rel_path) ? "downstream" : "",
+      ].filter(Boolean).join(" ");
+      const fnCount = f.functions.length + f.classes.reduce((acc, c) => acc + c.methods.length, 0);
+      return `
+        <div class="${cls}" onclick="selectFile('${esc(f.rel_path)}')">
+          <div class="file-name">${esc(f.rel_path)}</div>
+          <div class="file-doc">${esc(f.doc)}</div>
+          <div class="file-meta">
+            <span>类 ${f.classes.length}</span>
+            <span>方法/函数 ${fnCount}</span>
+            <span>${f.lines} 行</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+    return `
+      <div class="layer-group">
+        <div class="layer-title"><i class="dot" style="background:${meta.color}"></i>${esc(meta.title)}</div>
+        <div class="file-grid">${cards}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderDetail(relPath) {
+  const pane = document.getElementById("detailPane");
+  const f = fileMap[relPath];
+  if (!f) { pane.innerHTML = ""; return; }
+  const { upstream, downstream } = getRelations(relPath);
+
+  const relButtons = (set, emptyText) => {
+    if (!set.size) return `<span class="badge">${emptyText}</span>`;
+    return [...set].map(p => `<button class="mini-btn" onclick="selectFile('${esc(p)}')">${esc(p)}</button>`).join(" ");
+  };
+
+  const classesHtml = f.classes.map(c => {
+    const fields = c.fields.length ? `<div class="calls-row">${c.fields.map(fd => `<span class="badge">${esc(fd)}</span>`).join("")}</div>` : "";
+    const methods = c.methods.map(m => `
+      <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+        <div class="sym-title">def ${esc(m.name)}<span class="sym-sig">${esc(m.signature)}</span></div>
+        <div class="sym-doc">${esc(m.doc)}</div>
+        <div class="btn-row">
+          <a class="mini-btn" href="${ideaUrl(f.abs_path, m.line)}">IDEA 第 ${m.line} 行</a>
+          <button class="mini-btn" onclick="copyLoc('${esc(f.rel_path)}', ${m.line})">复制位置</button>
+        </div>
+        ${m.calls.length ? `<div class="calls-row">${m.calls.slice(0, 8).map(cl => `<span class="badge">→ ${esc(cl)}()</span>`).join("")}</div>` : ""}
+      </div>
+    `).join("");
+    return `
+      <div class="symbol-card">
+        <div class="sym-title">class ${esc(c.name)}${c.bases.length ? `<span class="sym-sig">(${esc(c.bases.join(", "))})</span>` : ""}</div>
+        <div class="sym-doc">${esc(c.doc)}</div>
+        <div class="btn-row">
+          <a class="mini-btn" href="${ideaUrl(f.abs_path, c.line)}">IDEA 第 ${c.line} 行</a>
+          <button class="mini-btn" onclick="copyLoc('${esc(f.rel_path)}', ${c.line})">复制位置</button>
+        </div>
+        ${fields}
+        ${methods}
+      </div>
+    `;
+  }).join("");
+
+  const funcsHtml = f.functions.map(fn => `
+    <div class="symbol-card">
+      <div class="sym-title">def ${esc(fn.name)}<span class="sym-sig">${esc(fn.signature)}</span></div>
+      <div class="sym-doc">${esc(fn.doc)}</div>
+      <div class="btn-row">
+        <a class="mini-btn" href="${ideaUrl(f.abs_path, fn.line)}">IDEA 第 ${fn.line} 行</a>
+        <button class="mini-btn" onclick="copyLoc('${esc(f.rel_path)}', ${fn.line})">复制位置</button>
+      </div>
+      ${fn.calls.length ? `<div class="calls-row">${fn.calls.slice(0, 8).map(cl => `<span class="badge">→ ${esc(cl)}()</span>`).join("")}</div>` : ""}
+    </div>
+  `).join("");
+
+  pane.innerHTML = `
+    <div class="sym-title" style="font-size:15px;">${esc(f.rel_path)}</div>
+    <div class="sym-doc" style="margin-top:6px;">${esc(f.doc)}</div>
+    <div class="btn-row">
+      <a class="mini-btn" href="${ideaUrl(f.abs_path, 1)}">在 IDEA 中打开文件</a>
+      <button class="mini-btn" onclick="copyLoc('${esc(f.rel_path)}', 1)">复制路径</button>
+      <span class="badge">${esc(f.module)}</span>
+    </div>
+
+    <div class="section-h">上游调用方（被谁依赖）</div>
+    <div class="btn-row">${relButtons(upstream, "无（顶层入口）")}</div>
+
+    <div class="section-h">下游依赖方（依赖谁）</div>
+    <div class="btn-row">${relButtons(downstream, "无内部模块依赖")}</div>
+
+    ${f.classes.length ? `<div class="section-h">类定义 (${f.classes.length})</div>${classesHtml}` : ""}
+    ${f.functions.length ? `<div class="section-h">顶层函数 (${f.functions.length})</div>${funcsHtml}` : ""}
+  `;
+}
+
+function selectFile(relPath) {
+  selectedFile = relPath;
+  renderArch();
+  renderDetail(relPath);
+}
+
+function renderFlows() {
+  const listEl = document.getElementById("flowList");
+  const detailEl = document.getElementById("flowDetail");
+
+  listEl.innerHTML = DATA.flows.map(fl => `
+    <div class="flow-item ${fl.id === activeFlowId ? "active" : ""}" onclick="selectFlow('${esc(fl.id)}')">
+      <div style="font-weight:600; font-size:14px;">${esc(fl.name)}</div>
+      <div class="file-doc">${esc(fl.summary)}</div>
+      <div style="margin-top:6px;"><span class="badge">${fl.steps.length} 个关键节点</span></div>
+    </div>
+  `).join("");
+
+  const flow = DATA.flows.find(f => f.id === activeFlowId);
+  if (!flow) { detailEl.innerHTML = ""; return; }
+
+  const stepsHtml = flow.steps.map((st, idx) => `
+    ${idx > 0 ? `<div class="flow-arrow">↓</div>` : ""}
+    <div class="flow-step">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong>${esc(st.stage)}</strong>
+        <span class="badge">${st.resolved ? "AST 已对齐" : "待对齐"} · ${esc(st.file)}:${st.line}</span>
+      </div>
+      <div class="sym-title" style="margin-top:6px;">${esc(st.symbol)}<span class="sym-sig">${esc(st.signature)}</span></div>
+      <div class="sym-doc">${esc(st.doc)}</div>
+      <div class="io-box">数据流转：${esc(st.io)}</div>
+      <div class="btn-row">
+        <a class="mini-btn" href="${ideaUrl(st.abs_path, st.line)}">IDEA 第 ${st.line} 行</a>
+        <button class="mini-btn" onclick="copyLoc('${esc(st.file)}', ${st.line})">复制位置</button>
+        <button class="mini-btn" onclick="jumpToArchFile('${esc(st.file)}')">在架构图中定位</button>
+      </div>
+    </div>
+  `).join("");
+
+  detailEl.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <h2 style="margin:0 0 6px; font-size:17px;">${esc(flow.name)}</h2>
+      <div class="file-doc" style="font-size:13px;">${esc(flow.summary)}</div>
+      <div style="margin-top:8px;"><span class="badge">触发方式：${esc(flow.trigger)}</span></div>
+    </div>
+    ${stepsHtml}
+  `;
+}
+
+function selectFlow(id) {
+  activeFlowId = id;
+  renderFlows();
+}
+
+function jumpToArchFile(relPath) {
+  switchTab("arch");
+  selectFile(relPath);
+}
+
+function renderCatalog(query = "") {
+  const q = query.trim().toLowerCase();
+  const rows = [];
+  for (const f of DATA.files) {
+    const items = [];
+    for (const c of f.classes) {
+      if (!q || `${f.rel_path} ${c.name} ${c.doc}`.toLowerCase().includes(q)) {
+        items.push({ kind: "class", name: c.name, sig: "", line: c.line, doc: c.doc });
+      }
+      for (const m of c.methods) {
+        if (!q || `${f.rel_path} ${c.name}.${m.name} ${m.doc}`.toLowerCase().includes(q)) {
+          items.push({ kind: "method", name: `${c.name}.${m.name}`, sig: m.signature, line: m.line, doc: m.doc });
+        }
+      }
+    }
+    for (const fn of f.functions) {
+      if (!q || `${f.rel_path} ${fn.name} ${fn.doc}`.toLowerCase().includes(q)) {
+        items.push({ kind: "func", name: fn.name, sig: fn.signature, line: fn.line, doc: fn.doc });
+      }
+    }
+    if (items.length) {
+      rows.push(`
+        <div class="layer-group">
+          <div class="layer-title">
+            <span class="file-name">${esc(f.rel_path)}</span>
+            <span class="file-doc" style="margin:0;">— ${esc(f.doc)}</span>
+          </div>
+          ${items.map(it => `
+            <div class="symbol-card">
+              <div class="sym-title"><span class="badge">${it.kind}</span> ${esc(it.name)}<span class="sym-sig">${esc(it.sig)}</span></div>
+              <div class="sym-doc">${esc(it.doc)}</div>
+              <div class="btn-row">
+                <a class="mini-btn" href="${ideaUrl(f.abs_path, it.line)}">IDEA 第 ${it.line} 行</a>
+                <button class="mini-btn" onclick="copyLoc('${esc(f.rel_path)}', ${it.line})">复制位置</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `);
+    }
+  }
+  document.getElementById("catalogList").innerHTML = rows.join("") || `<div class="file-doc">没有匹配的结果。</div>`;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("view-arch").classList.toggle("hidden", tab !== "arch");
+  document.getElementById("view-flows").classList.toggle("hidden", tab !== "flows");
+  document.getElementById("view-catalog").classList.toggle("hidden", tab !== "catalog");
+  const showDetail = tab === "arch";
+  document.getElementById("detailPane").classList.toggle("hidden", !showDetail);
+  document.getElementById("mainLayout").classList.toggle("full", !showDetail);
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+document.getElementById("searchInput").addEventListener("input", e => renderCatalog(e.target.value));
+
+renderHeader();
+renderArch();
+renderDetail(selectedFile);
+renderFlows();
+renderCatalog();
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonaloom.local/schemas/beat-spec.schema.json",
+  "title": "SonaLoom BeatSpec v1.0",
+  "description": "面向 AI Agent 与确定性编曲引擎的曲风无关 JSON 编曲蓝图契约",
+  "type": "object",
+  "required": ["schema_version", "title", "genre", "bpm", "key_root", "scale", "tracks", "patterns", "arrangement"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "title": { "type": "string", "minLength": 1 },
+    "genre": { "type": "string", "minLength": 1 },
+    "bpm": { "type": "number", "minimum": 60, "maximum": 220 },
+    "key_root": { "type": "string" },
+    "scale": {
+      "type": "string",
+      "enum": ["minor", "harmonic_minor", "phrygian", "dorian", "major", "minor_pentatonic"]
+    },
+    "swing": { "type": "number", "minimum": 0.0, "maximum": 0.5, "default": 0.0 },
+    "mode": {
+      "type": "string",
+      "enum": ["vocal_ready_beat", "full_instrumental"],
+      "default": "vocal_ready_beat"
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "instrument_uri"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "pattern": "^SL_" },
+          "instrument_uri": { "type": "string", "minLength": 1 },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["uri"],
+              "properties": {
+                "uri": { "type": "string", "minLength": 1 },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": { "type": "number" }
+                }
+              }
+            }
+          },
+          "volume_db": { "type": "number", "default": -6.0 },
+          "panning": { "type": "number", "minimum": -1.0, "maximum": 1.0, "default": 0.0 }
+        }
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kind", "bars"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["drums", "chords", "melodic"] },
+          "bars": { "type": "integer", "minimum": 1, "maximum": 16 }
+        }
+      }
+    },
+    "arrangement": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "bars", "clips"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "bars": { "type": "integer", "minimum": 1, "maximum": 32 },
+          "clips": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

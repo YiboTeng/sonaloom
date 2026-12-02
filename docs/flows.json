@@ -1,0 +1,118 @@
+{
+  "flows": [
+    {
+      "id": "entry_a_render",
+      "name": "入口 A：标准 JSON BeatSpec 通用编曲与渲染链路",
+      "summary": "从 CLI 读取 Agent 生成的标准 BeatSpec JSON，经曲风无关的细粒度音乐原子算子编译，自动清理旧 SL_ 轨道并渲染至 Ableton Live 11。",
+      "trigger": "PYTHONPATH=src python3 -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json",
+      "steps": [
+        {
+          "stage": "1. CLI 入口解析",
+          "file": "src/sonaloom/cli.py",
+          "symbol": "main",
+          "io": "命令行参数 (render <spec.json> / --dry-run / --keep-existing / --play) -> 调度编译与渲染"
+        },
+        {
+          "stage": "2. 加载标准 BeatSpec JSON",
+          "file": "src/sonaloom/spec/loader.py",
+          "symbol": "load_beat_spec",
+          "io": "BeatSpec v1.0 JSON 文件 -> 强类型 BeatSpec（轨道 URI、patterns 与 arrangement）"
+        },
+        {
+          "stage": "3. 整曲编译与槽位去重",
+          "file": "src/sonaloom/music/compiler.py",
+          "symbol": "compile_beat",
+          "io": "BeatSpec -> 按段落矩阵调用细粒度原子算子 -> CompiledBeat"
+        },
+        {
+          "stage": "3a. 和弦 Voicing 与微扫弦算子",
+          "file": "src/sonaloom/music/chords.py",
+          "symbol": "compile_chord_pattern",
+          "io": "ChordPattern -> Voicing 排列 + 微扫弦错拍 + 段尾抽空"
+        },
+        {
+          "stage": "3b. 鼓组步进、滚奏与 Swing 算子",
+          "file": "src/sonaloom/music/drums.py",
+          "symbol": "compile_drum_pattern",
+          "io": "DrumPattern -> 主拍点展开 + 局部碎镲滚奏 + Swing 微偏移 + 力度起伏"
+        },
+        {
+          "stage": "3c. 旋律与 808 通用滑音算子",
+          "file": "src/sonaloom/music/melodic.py",
+          "symbol": "compile_melodic_pattern",
+          "io": "MelodicPattern -> 音名解析 + 调式吸附 + 音区保护 + Legato 滑音重叠"
+        },
+        {
+          "stage": "4. DAW 工程渲染编排",
+          "file": "src/sonaloom/bridge/renderer.py",
+          "symbol": "render_beat_to_daw",
+          "io": "清理旧 SL_ 轨道 -> 建轨、载音源/FX、调旋钮、写 Clip、铺时间线、调电平"
+        },
+        {
+          "stage": "5. 托管轨道安全清理（仅删 SL_）",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter.delete_tracks_by_prefix",
+          "io": "倒序删除 SL_ 前缀轨道，绝对保护所有非 SL_ 用户轨道"
+        },
+        {
+          "stage": "6. 外部驱动 TCP 通讯",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter._tcp_send",
+          "io": "JSON 命令包 -> 本地 127.0.0.1:9877 -> Ableton Live 11 实时执行"
+        }
+      ]
+    },
+    {
+      "id": "driver_probe",
+      "name": "外部驱动握手与连通性探测链路",
+      "summary": "零第三方依赖验证本机 Ableton Live 11 Suite 内的外部 AbletonMCP 驱动是否在线，读取驱动能力列表与当前工程快照。",
+      "trigger": "PYTHONPATH=src python3 scripts/probe_ableton_live.py --mode ping",
+      "steps": [
+        {
+          "stage": "1. 探测脚本入口",
+          "file": "scripts/probe_ableton_live.py",
+          "symbol": "main",
+          "io": "host / port / mode -> 初始化 AbletonMcpAdapter"
+        },
+        {
+          "stage": "2. 驱动握手校验",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter.handshake",
+          "io": "get_script_info -> DriverInfo（版本号、60 项 capabilities）"
+        },
+        {
+          "stage": "3. 工程状态快照",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter.get_session_info",
+          "io": "get_session_info -> SessionInfo（BPM、轨道数、播放状态）"
+        }
+      ]
+    },
+    {
+      "id": "mixer_safety_write",
+      "name": "轨道混音台安全写入链路（target_id 校验）",
+      "summary": "封装 AbletonMCP v1.9.0 的防误写机制：写入音量/声像/静音前先读取轨道 target_id，确保操作命中正确轨道。",
+      "trigger": "daw.set_track_mixer(track_index, volume_db=-6.5, panning=0.0)",
+      "steps": [
+        {
+          "stage": "1. 混音台写入入口",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter.set_track_mixer",
+          "io": "先调 get_mixer_state 取 target_id -> 组装参数调 set_track_mixer"
+        },
+        {
+          "stage": "2. 协议统一调度与错误转换",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter._call",
+          "io": "检查 status == success -> 返回 result 或抛出 AbletonMcpError"
+        },
+        {
+          "stage": "3. 本地 Socket 收发",
+          "file": "src/sonaloom/bridge/ableton_mcp.py",
+          "symbol": "AbletonMcpAdapter._tcp_send",
+          "io": "UTF-8 JSON 帧 -> 127.0.0.1:9877"
+        }
+      ]
+    }
+  ]
+}

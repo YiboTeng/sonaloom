@@ -1,0 +1,263 @@
+{
+  "schema_version": "1.0",
+  "title": "Astro_Rage_SynthTrap",
+  "genre": "synth_trap",
+  "bpm": 146.0,
+  "key_root": "C#",
+  "scale": "minor",
+  "swing": 0.06,
+  "mode": "vocal_ready_beat",
+  "tracks": [
+    {
+      "id": "drums",
+      "name": "SL_Drums_808Kit",
+      "instrument_uri": "query:Drums#FileId_4197",
+      "effects": [
+        { "uri": "query:AudioFx#Drive%20&%20Color:Drum%20Buss", "params": {} }
+      ],
+      "volume_db": -4.0,
+      "panning": 0.0
+    },
+    {
+      "id": "reese",
+      "name": "SL_Reese_Intro",
+      "instrument_uri": "query:Sounds#Bass:FileId_4102",
+      "effects": [],
+      "volume_db": -9.0,
+      "panning": 0.0
+    },
+    {
+      "id": "bass808",
+      "name": "SL_808_HeavySub",
+      "instrument_uri": "query:Sounds#Bass:FileId_4093",
+      "effects": [
+        { "uri": "query:AudioFx#Drive%20&%20Color:Saturator", "params": {} }
+      ],
+      "volume_db": -5.5,
+      "panning": 0.0
+    },
+    {
+      "id": "pad",
+      "name": "SL_Pad_WideSaw",
+      "instrument_uri": "query:Sounds#Pad:FileId_5297",
+      "effects": [
+        {
+          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "params": { "Mix": 0.34, "Decay": 0.38, "LowCut": 0.42 }
+        }
+      ],
+      "volume_db": -12.5,
+      "panning": -0.1
+    },
+    {
+      "id": "keys",
+      "name": "SL_Keys_DarkSynth",
+      "instrument_uri": "query:Sounds#Synth%20Keys:FileId_3796",
+      "effects": [
+        {
+          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "params": { "Mix": 0.24, "Decay": 0.30, "LowCut": 0.38 }
+        }
+      ],
+      "volume_db": -10.0,
+      "panning": 0.08
+    },
+    {
+      "id": "lead",
+      "name": "SL_Lead_SawStack",
+      "instrument_uri": "query:Sounds#Synth%20Lead:FileId_4941",
+      "effects": [
+        { "uri": "query:Plugins#VST3:Xfer%20Records:OTT", "params": { "Depth": 0.28 } },
+        {
+          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "params": { "Mix": 0.26, "Decay": 0.32, "LowCut": 0.40 }
+        }
+      ],
+      "volume_db": -11.5,
+      "panning": 0.06
+    }
+  ],
+  "patterns": {
+    "pad_wide": {
+      "kind": "chords",
+      "bars": 4,
+      "events": [
+        { "start": 0.0, "symbol": "C#madd9", "duration": 3.9, "velocity": 72 },
+        { "start": 4.0, "symbol": "Amaj7", "duration": 3.9, "velocity": 70 },
+        { "start": 8.0, "symbol": "B5", "duration": 3.9, "velocity": 70 },
+        { "start": 12.0, "symbol": "G#m7", "duration": 3.9, "velocity": 72 }
+      ],
+      "modifiers": { "base_octave": 3, "voicing": "open_wide", "strum_beats": 0.02 }
+    },
+    "keys_psychedelic": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#4", "start": 0.0, "duration": 0.7, "velocity": 86 },
+        { "pitch": "G#4", "start": 0.75, "duration": 0.7, "velocity": 82 },
+        { "pitch": "E4", "start": 1.5, "duration": 1.0, "velocity": 84 },
+        { "pitch": "D#4", "start": 2.75, "duration": 1.0, "velocity": 80 },
+        { "pitch": "A3", "start": 4.0, "duration": 0.7, "velocity": 84 },
+        { "pitch": "E4", "start": 4.75, "duration": 0.7, "velocity": 80 },
+        { "pitch": "C#4", "start": 5.5, "duration": 1.2, "velocity": 86 },
+        { "pitch": "B3", "start": 8.0, "duration": 0.7, "velocity": 84 },
+        { "pitch": "F#4", "start": 8.75, "duration": 0.7, "velocity": 82 },
+        { "pitch": "D#4", "start": 9.5, "duration": 1.2, "velocity": 84 },
+        { "pitch": "G#3", "start": 12.0, "duration": 0.7, "velocity": 86 },
+        { "pitch": "D#4", "start": 12.75, "duration": 0.7, "velocity": 82 },
+        { "pitch": "B3", "start": 13.5, "duration": 1.5, "velocity": 84 }
+      ],
+      "modifiers": { "snap_to_scale": true }
+    },
+    "reese_intro": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#1", "start": 0.0, "duration": 3.9, "velocity": 96, "glide": true },
+        { "pitch": "A1", "start": 4.0, "duration": 3.9, "velocity": 94, "glide": true },
+        { "pitch": "B1", "start": 8.0, "duration": 3.9, "velocity": 94, "glide": true },
+        { "pitch": "G#1", "start": 12.0, "duration": 3.4, "velocity": 96 }
+      ],
+      "modifiers": { "snap_to_scale": true, "glide_overlap_beats": 0.08, "octave_range": [1, 2] }
+    },
+    "drums_hook_a": {
+      "kind": "drums",
+      "bars": 4,
+      "hits": {
+        "kick": [0.0, 1.5, 2.75, 4.0, 4.75, 6.75, 8.0, 9.5, 10.75, 12.0, 12.75, 14.5],
+        "clap": [2.0, 6.0, 10.0, 14.0],
+        "snare": [2.01, 6.01, 10.01, 14.01],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5
+        ],
+        "open_hat": [0.5, 8.5]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 1.5, "count": 4, "step": 0.125, "velocity_start": 56, "velocity_end": 94 },
+        { "drum": "closed_hat", "start": 9.5, "count": 4, "step": 0.125, "velocity_start": 58, "velocity_end": 96 },
+        { "drum": "closed_hat", "start": 15.5, "count": 3, "step": 0.1667, "velocity_start": 66, "velocity_end": 96 }
+      ],
+      "modifiers": { "swing": 0.06, "velocity_humanize": 0.14 }
+    },
+    "drums_hook_b": {
+      "kind": "drums",
+      "bars": 4,
+      "hits": {
+        "kick": [0.0, 1.5, 2.75, 4.0, 4.75, 6.75, 8.0, 9.5, 10.75, 12.0, 12.75],
+        "clap": [2.0, 6.0, 10.0, 14.0],
+        "snare": [2.01, 6.01, 10.01, 14.01],
+        "rim": [1.25, 5.25, 9.25, 13.25],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0
+        ],
+        "open_hat": [0.5, 4.5, 8.5, 12.5]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 5.5, "count": 4, "step": 0.125, "velocity_start": 56, "velocity_end": 94 },
+        { "drum": "closed_hat", "start": 13.5, "count": 4, "step": 0.125, "velocity_start": 60, "velocity_end": 98 }
+      ],
+      "modifiers": { "swing": 0.06, "velocity_humanize": 0.14, "dropout_last_beats": 0.75 }
+    },
+    "drums_verse": {
+      "kind": "drums",
+      "bars": 4,
+      "hits": {
+        "kick": [0.0, 2.75, 4.0, 6.75, 8.0, 10.75, 12.0, 14.75],
+        "clap": [2.0, 6.0, 10.0, 14.0],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0, 15.5
+        ]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 15.5, "count": 3, "step": 0.1667, "velocity_start": 62, "velocity_end": 88 }
+      ],
+      "modifiers": { "swing": 0.06, "velocity_humanize": 0.12 }
+    },
+    "bass_hook": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#2", "start": 0.0, "duration": 1.4, "velocity": 114 },
+        { "pitch": "C#2", "start": 1.5, "duration": 1.1, "velocity": 106 },
+        { "pitch": "C#2", "start": 2.75, "duration": 1.1, "velocity": 110 },
+        { "pitch": "A1", "start": 4.0, "duration": 0.7, "velocity": 112 },
+        { "pitch": "A1", "start": 4.75, "duration": 1.8, "velocity": 108 },
+        { "pitch": "A1", "start": 6.75, "duration": 1.1, "velocity": 106 },
+        { "pitch": "B1", "start": 8.0, "duration": 1.4, "velocity": 112 },
+        { "pitch": "B1", "start": 9.5, "duration": 1.1, "velocity": 104 },
+        { "pitch": "B1", "start": 10.75, "duration": 1.1, "velocity": 108 },
+        { "pitch": "G#1", "start": 12.0, "duration": 0.7, "velocity": 114 },
+        { "pitch": "G#1", "start": 12.75, "duration": 1.6, "velocity": 108 },
+        { "pitch": "D#2", "start": 15.0, "duration": 0.33, "velocity": 100, "glide": true },
+        { "pitch": "G#2", "start": 15.3333, "duration": 0.33, "velocity": 106, "glide": true },
+        { "pitch": "D#2", "start": 15.6667, "duration": 0.32, "velocity": 108 }
+      ],
+      "modifiers": { "snap_to_scale": true, "glide_overlap_beats": 0.07, "octave_range": [1, 2] }
+    },
+    "bass_verse": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#2", "start": 0.0, "duration": 2.4, "velocity": 108 },
+        { "pitch": "C#2", "start": 2.75, "duration": 1.1, "velocity": 100 },
+        { "pitch": "A1", "start": 4.0, "duration": 2.4, "velocity": 106 },
+        { "pitch": "A1", "start": 6.75, "duration": 1.1, "velocity": 98 },
+        { "pitch": "B1", "start": 8.0, "duration": 2.4, "velocity": 106 },
+        { "pitch": "B1", "start": 10.75, "duration": 1.1, "velocity": 98 },
+        { "pitch": "G#1", "start": 12.0, "duration": 2.4, "velocity": 108 },
+        { "pitch": "G#1", "start": 14.75, "duration": 1.1, "velocity": 102 }
+      ],
+      "modifiers": { "snap_to_scale": true, "octave_range": [1, 2] }
+    },
+    "lead_yeat_riff": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "G#4", "start": 0.5, "duration": 0.45, "velocity": 94 },
+        { "pitch": "A4", "start": 1.0, "duration": 0.45, "velocity": 90, "glide": true },
+        { "pitch": "G#4", "start": 1.5, "duration": 1.0, "velocity": 96 },
+        { "pitch": "E4", "start": 4.5, "duration": 0.45, "velocity": 92 },
+        { "pitch": "F#4", "start": 5.0, "duration": 0.45, "velocity": 88 },
+        { "pitch": "G#4", "start": 5.5, "duration": 1.2, "velocity": 96 },
+        { "pitch": "B4", "start": 8.5, "duration": 0.45, "velocity": 94, "glide": true },
+        { "pitch": "A4", "start": 9.0, "duration": 0.45, "velocity": 90 },
+        { "pitch": "G#4", "start": 9.5, "duration": 1.0, "velocity": 94 },
+        { "pitch": "F#4", "start": 12.5, "duration": 0.45, "velocity": 90 },
+        { "pitch": "E4", "start": 13.0, "duration": 0.45, "velocity": 88, "glide": true },
+        { "pitch": "D#4", "start": 13.5, "duration": 1.4, "velocity": 94 }
+      ],
+      "modifiers": { "snap_to_scale": true, "glide_overlap_beats": 0.06 }
+    }
+  },
+  "arrangement": [
+    {
+      "name": "Intro",
+      "bars": 4,
+      "clips": { "pad": "pad_wide", "keys": "keys_psychedelic", "reese": "reese_intro" }
+    },
+    {
+      "name": "Hook A",
+      "bars": 4,
+      "clips": { "drums": "drums_hook_a", "bass808": "bass_hook", "pad": "pad_wide", "keys": "keys_psychedelic" }
+    },
+    {
+      "name": "Hook B",
+      "bars": 4,
+      "clips": { "drums": "drums_hook_b", "bass808": "bass_hook", "pad": "pad_wide", "keys": "keys_psychedelic", "lead": "lead_yeat_riff" }
+    },
+    {
+      "name": "Verse",
+      "bars": 4,
+      "clips": { "drums": "drums_verse", "bass808": "bass_verse", "keys": "keys_psychedelic" }
+    }
+  ]
+}
