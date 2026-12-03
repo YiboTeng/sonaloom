@@ -7,8 +7,9 @@
 
 ## 1. 当前状态总览
 
-- **当前所处阶段**：**迭代一（Iteration 1）—— 已完成验收，准备进入迭代二**
+- **当前所处阶段**：**迭代二（Iteration 2）—— 已完成验收，准备进入迭代三**
 - **宿主实测环境**：macOS + Ableton Live 11.3.43 Suite（Education 版，全功能含 M4L 与 Python 3 Remote Scripts）
+- **Python 音频虚拟环境**：`.venv`（`uv` 管理，CPython 3.10 + `numpy` + `scipy==1.14.1` + `soundfile` + `librosa`）
 - **外部驱动状态**：`uvx --from ableton-mcp ableton-mcp-install-script` 独立安装 `AbletonMCP v1.9.0`（监听 `127.0.0.1:9877`，与本仓源码 100% 隔离）；已配置 `~/.config/ableton-mcp/safety.json` 开启 `delete` 权限以支持 `SL_` 托管轨道清理
 - **Git 提交策略**：暂不自动 commit，由用户显式确认后再提交
 
@@ -25,6 +26,7 @@
 | **D-05** | 首批核心曲风 | **4 大曲风 Playbook 全覆盖：合成器 Trap（Don Toliver / Yeat）、Dark Trap、Memphis、Drill** | 引擎代码 100% 曲风无关，曲风差异全部沉淀在 `knowledge/playbooks/`，不写死进 Python 代码。 |
 | **D-06** | 旧轨清理策略 | **渲染前自动删除以 `SL_` 开头的旧轨道；严禁触碰任何非 `SL_` 轨道** | 支持同一 Live 工程反复迭代生成而不堆垃圾轨，同时绝对保护用户原有音轨。 |
 | **D-07** | 代码与注释规范 | **规范模块化结构、中文为主的注释（保留英文术语/字段）、不做过度防御性编程** | 聚焦核心业务主链路，保持代码紧凑清晰、可读性强。 |
+| **D-08** | 整体演进节奏 | **先跑通迭代一~四全链路骨架，再在迭代五集中深挖音乐性与制作水准** | 避免在音色库、混音闭环与 Suno Flip 尚未就位前过早微调单点听感；待系统完整闭环后，通过批量拆解标杆曲风金曲集中反哺和声、旋律与效果器手法。 |
 
 ---
 
@@ -37,7 +39,7 @@
 
 ---
 
-## 4. 四轮迭代总路线与进度追踪
+## 4. 五轮迭代总路线与进度追踪
 
 ### 已完成：底座验证与垂直切片 Demo #0
 - [x] 初始化 `sonaloom` 单仓 Monorepo 骨架、架构文档归档与 README `uvx` 指南
@@ -61,10 +63,13 @@
 - [x] 同步 `docs/flows.json` 并重新生成 `docs/code-map.html`
 - [x] 单元测试全绿（10/10）+ 真机在空白 Live 11 工程验收：**同一引擎零改动先生成 UK Drill，再自动删除 4 条旧 `SL_` 轨（原非 `SL_` 轨完好无损）无缝切换生成 Don Toliver / Yeat 合成器 Trap**
 
-### 迭代二（规划中）：本机音色资产层（Phase 0 实战化）
-- [ ] 扫描本机 Live 11 工厂库、第三方 VST3 与用户鼓组采样，生成 `knowledge/catalog/sound-catalog.json`
-- [ ] 编写 808 采样自动基频/音分检测标定脚本（解决采样跑调）
-- [ ] 沉淀首批常用 `Serum / Omnisphere / Keyscape` 的 `.adg` 宏标准化预设
+### 迭代二（已完成验收）：本机音色资产层（Phase 0 实战化）
+- [x] 用 `uv` 搭建独立 Python 3.10 `.venv`（`numpy` / `scipy==1.14.1` / `soundfile` / `librosa`，规避 macOS `scipy 1.15.3` 链接器 Bug）
+- [x] 实现 `src/sonaloom/catalog/`：资产模型、YIN 808 基频/音分自动标定（8192 帧长，<6 音分精度）、Live 11 工厂库/VST3/User Library `.adg` 宏探测/外部采样目录扫描器、`catalog://` 语义 URI 解析器
+- [x] CLI 新增 `sonaloom catalog scan / list / calibrate`，`sonaloom render` 自动解析 `catalog://` 语义引用
+- [x] 将示例 `BeatSpec` 切换为 `catalog://` 语义引用，编写 `skills/curate-sound-assets/SKILL.md` 并更新 `compose-beat-from-brief` Skill
+- [x] 同步 `docs/flows.json` 与 `docs/code-map.html`，12 项单元测试全绿（含合成失谐 808 YIN 标定精度验证）
+- [x] 真机扫描本机 Live 11 生成全量 1868 条 `sound-catalog.json` 与 56 条精选 `curated-catalog.json`，验证 `synth_trap` 与 `drill` 的 `catalog://` 语义引用 100% 精确解析
 
 ### 迭代三（规划中）：混音路由、听觉闭环与对话式局部改曲
 - [ ] 增加 Kick → 808 侧链路由、共享 Room/Hall/Delay Return 轨与贴唱中频让位算子
@@ -74,3 +79,9 @@
 ### 迭代四（规划中）：入口 B（Suno / 参考音频智能 Flip 重铸）
 - [ ] 实现 `audio_flip/`（源分离、BPM 网格校准、旋律转 MIDI 清洗去重、`Simpler` 切片挂载）
 - [ ] 实现 `skills/flip-audio-to-project/`，复用前 3 轮资产与算子完成“氛围采样保留 + 底盘 100% 重铸 + 参考曲对齐混音”
+
+### 迭代五（规划中）：音乐性与制作水准深度打磨（全链路跑通后专项提升）
+- [ ] **标杆金曲深度拆解调研**：系统分析大量目标曲风（Don Toliver / Yeat 合成器 Trap、Dark Trap、Memphis、Drill 等）具体金曲的伴奏结构、和声进行、旋律动机、鼓组细节与效果器手法，反哺升级 `knowledge/playbooks/`
+- [ ] **和弦与和声算子升级**：新增最小移动平滑声部连接（Smooth Voice Leading）、低音转位（Slash Chord）与节奏化/分解琶音和弦算子，彻底摆脱生硬柱式和弦
+- [ ] **旋律写作与表现力升级**：固化强记忆点乐句规范（先定节奏与休止留白、音程大跳 + 半音摩擦 + A/A'/B/C 呼应、多音色分工对话），探索弯音与滤波包络自动化
+- [ ] **单轨效果器精细雕刻**：打通 Live 11 原生 `EQ Eight`（每轨高通低切防浑浊）、`Auto Filter`、`Saturator`、`Drum Buss` 以及第三方 `ValhallaDelay` / `Pro-Q` / `Saturn 2` 等精细参数映射与按曲风预设链

@@ -16,7 +16,13 @@
           "stage": "2. 加载标准 BeatSpec JSON",
           "file": "src/sonaloom/spec/loader.py",
           "symbol": "load_beat_spec",
-          "io": "BeatSpec v1.0 JSON 文件 -> 强类型 BeatSpec（轨道 URI、patterns 与 arrangement）"
+          "io": "BeatSpec v1.0 JSON 文件 -> 强类型 BeatSpec（轨道 catalog:// 引用、patterns 与 arrangement）"
+        },
+        {
+          "stage": "2b. 解析 catalog:// 语义资产引用",
+          "file": "src/sonaloom/catalog/store.py",
+          "symbol": "resolve_beat_spec_assets",
+          "io": "catalog://drums/808_core_kit -> 本机实测真实 DAW URI"
         },
         {
           "stage": "3. 整曲编译与槽位去重",
@@ -111,6 +117,38 @@
           "file": "src/sonaloom/bridge/ableton_mcp.py",
           "symbol": "AbletonMcpAdapter._tcp_send",
           "io": "UTF-8 JSON 帧 -> 127.0.0.1:9877"
+        }
+      ]
+    },
+    {
+      "id": "catalog_scan_and_calibrate",
+      "name": "本机音色资产扫描、808 基频标定与精选视图构建链路",
+      "summary": "扫描 Ableton Live 11 工厂库、VST3 插件、User Library 自定义 .adg 与本地采样目录，对 808 采样做 YIN 基频标定，输出全量与精选双层索引。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog scan --probe-macros",
+      "steps": [
+        {
+          "stage": "1. CLI 资产扫描入口",
+          "file": "src/sonaloom/cli.py",
+          "symbol": "_handle_catalog",
+          "io": "scan 参数 (--sample-dir / --probe-macros) -> 调度全量扫描与精选提炼"
+        },
+        {
+          "stage": "2. 扫描 Live 11 与本地采样",
+          "file": "src/sonaloom/catalog/scanner.py",
+          "symbol": "scan_live_catalog",
+          "io": "浏览器树 + VST3 + User Library + 外部目录 -> 全量 SoundCatalog"
+        },
+        {
+          "stage": "3. 808 采样 YIN 基频自动标定",
+          "file": "src/sonaloom/catalog/pitch.py",
+          "symbol": "detect_sample_pitch",
+          "io": ".wav 音频 -> PitchCalibration（根音、音分偏移与 Simpler 移调补偿）"
+        },
+        {
+          "stage": "4. 提炼精选视图并落盘 JSON",
+          "file": "src/sonaloom/catalog/scanner.py",
+          "symbol": "build_curated_catalog",
+          "io": "全量资产 -> 约 50 条高频曲风精选 + 全部用户自定义资产"
         }
       ]
     }

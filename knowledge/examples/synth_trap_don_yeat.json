@@ -11,9 +11,9 @@
     {
       "id": "drums",
       "name": "SL_Drums_808Kit",
-      "instrument_uri": "query:Drums#FileId_4197",
+      "instrument_uri": "catalog://drums/808_core_kit",
       "effects": [
-        { "uri": "query:AudioFx#Drive%20&%20Color:Drum%20Buss", "params": {} }
+        { "uri": "catalog://fx/drum_buss", "params": {} }
       ],
       "volume_db": -4.0,
       "panning": 0.0
@@ -21,7 +21,7 @@
     {
       "id": "reese",
       "name": "SL_Reese_Intro",
-      "instrument_uri": "query:Sounds#Bass:FileId_4102",
+      "instrument_uri": "catalog://bass/reese_bass_filtered",
       "effects": [],
       "volume_db": -9.0,
       "panning": 0.0
@@ -29,9 +29,9 @@
     {
       "id": "bass808",
       "name": "SL_808_HeavySub",
-      "instrument_uri": "query:Sounds#Bass:FileId_4093",
+      "instrument_uri": "catalog://bass/hip_hop_sub_bass",
       "effects": [
-        { "uri": "query:AudioFx#Drive%20&%20Color:Saturator", "params": {} }
+        { "uri": "catalog://fx/saturator", "params": {} }
       ],
       "volume_db": -5.5,
       "panning": 0.0
@@ -39,10 +39,10 @@
     {
       "id": "pad",
       "name": "SL_Pad_WideSaw",
-      "instrument_uri": "query:Sounds#Pad:FileId_5297",
+      "instrument_uri": "catalog://pad/biig_saw_pad",
       "effects": [
         {
-          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "uri": "catalog://fx/valhalla_vintage_verb",
           "params": { "Mix": 0.34, "Decay": 0.38, "LowCut": 0.42 }
         }
       ],
@@ -52,10 +52,10 @@
     {
       "id": "keys",
       "name": "SL_Keys_DarkSynth",
-      "instrument_uri": "query:Sounds#Synth%20Keys:FileId_3796",
+      "instrument_uri": "catalog://keys/dark_sky_keys",
       "effects": [
         {
-          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "uri": "catalog://fx/valhalla_vintage_verb",
           "params": { "Mix": 0.24, "Decay": 0.30, "LowCut": 0.38 }
         }
       ],
@@ -65,11 +65,11 @@
     {
       "id": "lead",
       "name": "SL_Lead_SawStack",
-      "instrument_uri": "query:Sounds#Synth%20Lead:FileId_4941",
+      "instrument_uri": "catalog://lead/saw_stack",
       "effects": [
-        { "uri": "query:Plugins#VST3:Xfer%20Records:OTT", "params": { "Depth": 0.28 } },
+        { "uri": "catalog://fx/ott", "params": { "Depth": 0.28 } },
         {
-          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "uri": "catalog://fx/valhalla_vintage_verb",
           "params": { "Mix": 0.26, "Decay": 0.32, "LowCut": 0.40 }
         }
       ],

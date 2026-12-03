@@ -16,7 +16,7 @@ sonaloom = "sonaloom.cli:main"
 [project.optional-dependencies]
 audio = [
   "numpy>=2.0,<3",
-  "scipy>=1.13,<2",
+  "scipy>=1.13,<1.15",
   "soundfile>=0.12,<1",
   "librosa>=0.10,<1.1",
   "mido>=1.3,<2",

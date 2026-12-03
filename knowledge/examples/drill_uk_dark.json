@@ -11,9 +11,9 @@
     {
       "id": "drums",
       "name": "SL_Drums_DrillKit",
-      "instrument_uri": "query:Drums#FileId_4197",
+      "instrument_uri": "catalog://drums/808_core_kit",
       "effects": [
-        { "uri": "query:AudioFx#Drive%20&%20Color:Drum%20Buss", "params": {} }
+        { "uri": "catalog://fx/drum_buss", "params": {} }
       ],
       "volume_db": -4.0,
       "panning": 0.0
@@ -21,9 +21,9 @@
     {
       "id": "bass808",
       "name": "SL_808_DrillSlide",
-      "instrument_uri": "query:Sounds#Bass:FileId_4062",
+      "instrument_uri": "catalog://bass/808_drifter",
       "effects": [
-        { "uri": "query:AudioFx#Drive%20&%20Color:Saturator", "params": {} }
+        { "uri": "catalog://fx/saturator", "params": {} }
       ],
       "volume_db": -5.5,
       "panning": 0.0
@@ -31,10 +31,10 @@
     {
       "id": "piano",
       "name": "SL_Piano_DarkDrill",
-      "instrument_uri": "query:Sounds#Piano%20&%20Keys:FileId_3874",
+      "instrument_uri": "catalog://keys/childhood_home_piano",
       "effects": [
         {
-          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "uri": "catalog://fx/valhalla_vintage_verb",
           "params": { "Mix": 0.28, "Decay": 0.34, "LowCut": 0.42 }
         }
       ],
@@ -44,10 +44,10 @@
     {
       "id": "pad",
       "name": "SL_Pad_DarkCorner",
-      "instrument_uri": "query:Sounds#Pad:FileId_3919",
+      "instrument_uri": "catalog://pad/dark_corner_pad",
       "effects": [
         {
-          "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+          "uri": "catalog://fx/valhalla_vintage_verb",
           "params": { "Mix": 0.36, "Decay": 0.42, "LowCut": 0.45 }
         }
       ],

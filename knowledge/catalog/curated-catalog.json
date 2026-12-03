@@ -1,0 +1,807 @@
+{
+  "schema_version": "1.0",
+  "daw": "Ableton Live 11 Suite",
+  "asset_count": 56,
+  "assets": {
+    "bass/808_drifter": {
+      "id": "bass/808_drifter",
+      "name": "808 Drifter.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4062",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "808"
+      ],
+      "path": "sounds/Bass/808 Drifter.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/808_pure": {
+      "id": "bass/808_pure",
+      "name": "808 Pure.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4063",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "808"
+      ],
+      "path": "sounds/Bass/808 Pure.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/basic_analog_bass": {
+      "id": "bass/basic_analog_bass",
+      "name": "Basic Analog Bass.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4065",
+      "source": "live_factory",
+      "tags": [
+        "bass"
+      ],
+      "path": "sounds/Bass/Basic Analog Bass.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/basic_reese_bass": {
+      "id": "bass/basic_reese_bass",
+      "name": "Basic Reese Bass.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4072",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "reese"
+      ],
+      "path": "sounds/Bass/Basic Reese Bass.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/basic_sub_sine": {
+      "id": "bass/basic_sub_sine",
+      "name": "Basic Sub Sine.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4075",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "sub"
+      ],
+      "path": "sounds/Bass/Basic Sub Sine.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/hip_hop_sub_bass": {
+      "id": "bass/hip_hop_sub_bass",
+      "name": "Hip-Hop Sub Bass.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4093",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "sub"
+      ],
+      "path": "sounds/Bass/Hip-Hop Sub Bass.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/reese_bass_filtered": {
+      "id": "bass/reese_bass_filtered",
+      "name": "Reese Bass Filtered.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4102",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "reese",
+        "filter"
+      ],
+      "path": "sounds/Bass/Reese Bass Filtered.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "bass/sub_808_pitch_boom": {
+      "id": "bass/sub_808_pitch_boom",
+      "name": "Sub 808 Pitch Boom.adg",
+      "category": "bass",
+      "uri": "query:Sounds#Bass:FileId_4107",
+      "source": "live_factory",
+      "tags": [
+        "bass",
+        "808",
+        "sub",
+        "boombap"
+      ],
+      "path": "sounds/Bass/Sub 808 Pitch Boom.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "drums/808_core_kit": {
+      "id": "drums/808_core_kit",
+      "name": "808 Core Kit.adg",
+      "category": "drums",
+      "uri": "query:Drums#FileId_4197",
+      "source": "live_factory",
+      "tags": [
+        "drums",
+        "808"
+      ],
+      "path": "drums/808 Core Kit.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "drums/909_core_kit": {
+      "id": "drums/909_core_kit",
+      "name": "909 Core Kit.adg",
+      "category": "drums",
+      "uri": "query:Drums#FileId_4198",
+      "source": "live_factory",
+      "tags": [
+        "drums"
+      ],
+      "path": "drums/909 Core Kit.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "drums/boom_bap_kit": {
+      "id": "drums/boom_bap_kit",
+      "name": "Boom Bap Kit.adg",
+      "category": "drums",
+      "uri": "query:Drums#FileId_4133",
+      "source": "live_factory",
+      "tags": [
+        "drums",
+        "boombap"
+      ],
+      "path": "drums/Boom Bap Kit.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "drums/lo_fi_tech_kit": {
+      "id": "drums/lo_fi_tech_kit",
+      "name": "Lo-Fi Tech Kit.adg",
+      "category": "drums",
+      "uri": "query:Drums#FileId_4179",
+      "source": "live_factory",
+      "tags": [
+        "drums",
+        "lofi"
+      ],
+      "path": "drums/Lo-Fi Tech Kit.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "drums/subtle_electronics_kit": {
+      "id": "drums/subtle_electronics_kit",
+      "name": "Subtle Electronics Kit.adg",
+      "category": "drums",
+      "uri": "query:Drums#FileId_4190",
+      "source": "live_factory",
+      "tags": [
+        "drums",
+        "sub"
+      ],
+      "path": "drums/Subtle Electronics Kit.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/auto_filter": {
+      "id": "fx/auto_filter",
+      "name": "Auto Filter",
+      "category": "fx",
+      "uri": "query:AudioFx#EQ%20&%20Filters:Auto%20Filter",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "filter"
+      ],
+      "path": "audio_effects/EQ & Filters/Auto Filter",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/compressor": {
+      "id": "fx/compressor",
+      "name": "Compressor",
+      "category": "fx",
+      "uri": "query:AudioFx#Dynamics:Compressor",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "compressor"
+      ],
+      "path": "audio_effects/Dynamics/Compressor",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/drum_buss": {
+      "id": "fx/drum_buss",
+      "name": "Drum Buss",
+      "category": "fx",
+      "uri": "query:AudioFx#Drive%20&%20Color:Drum%20Buss",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "drum_buss"
+      ],
+      "path": "audio_effects/Drive & Color/Drum Buss",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/eq_eight": {
+      "id": "fx/eq_eight",
+      "name": "EQ Eight",
+      "category": "fx",
+      "uri": "query:AudioFx#EQ%20&%20Filters:EQ%20Eight",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "eq"
+      ],
+      "path": "audio_effects/EQ & Filters/EQ Eight",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/glue_compressor": {
+      "id": "fx/glue_compressor",
+      "name": "Glue Compressor",
+      "category": "fx",
+      "uri": "query:AudioFx#Dynamics:Glue%20Compressor",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "compressor"
+      ],
+      "path": "audio_effects/Dynamics/Glue Compressor",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/limiter": {
+      "id": "fx/limiter",
+      "name": "Limiter",
+      "category": "fx",
+      "uri": "query:AudioFx#Dynamics:Limiter",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "limiter"
+      ],
+      "path": "audio_effects/Dynamics/Limiter",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/ott": {
+      "id": "fx/ott",
+      "name": "OTT",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Xfer%20Records:OTT",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "xfer_records",
+        "multiband"
+      ],
+      "path": "plugins/VST3/Xfer Records/OTT",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/pro_c_2": {
+      "id": "fx/pro_c_2",
+      "name": "Pro-C 2",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:FabFilter:Pro-C%202",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "fab_filter"
+      ],
+      "path": "plugins/VST3/FabFilter/Pro-C 2",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/pro_l_2": {
+      "id": "fx/pro_l_2",
+      "name": "Pro-L 2",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:FabFilter:Pro-L%202",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "fab_filter"
+      ],
+      "path": "plugins/VST3/FabFilter/Pro-L 2",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/pro_q_3": {
+      "id": "fx/pro_q_3",
+      "name": "Pro-Q 3",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:FabFilter:Pro-Q%203",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "fab_filter"
+      ],
+      "path": "plugins/VST3/FabFilter/Pro-Q 3",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/pro_q_4": {
+      "id": "fx/pro_q_4",
+      "name": "Pro-Q 4",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:FabFilter:Pro-Q%204",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "fab_filter"
+      ],
+      "path": "plugins/VST3/FabFilter/Pro-Q 4",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/saturator": {
+      "id": "fx/saturator",
+      "name": "Saturator",
+      "category": "fx",
+      "uri": "query:AudioFx#Drive%20&%20Color:Saturator",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "saturation"
+      ],
+      "path": "audio_effects/Drive & Color/Saturator",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/saturn_2": {
+      "id": "fx/saturn_2",
+      "name": "Saturn 2",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:FabFilter:Saturn%202",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "fab_filter"
+      ],
+      "path": "plugins/VST3/FabFilter/Saturn 2",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_delay": {
+      "id": "fx/valhalla_delay",
+      "name": "ValhallaDelay",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaDelay",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc",
+        "delay"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaDelay",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_plate": {
+      "id": "fx/valhalla_plate",
+      "name": "ValhallaPlate",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaPlate",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaPlate",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_room": {
+      "id": "fx/valhalla_room",
+      "name": "ValhallaRoom",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaRoom",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaRoom",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_supermassive": {
+      "id": "fx/valhalla_supermassive",
+      "name": "ValhallaSupermassive",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaSupermassive",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaSupermassive",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_vintage_verb": {
+      "id": "fx/valhalla_vintage_verb",
+      "name": "ValhallaVintageVerb",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaVintageVerb",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc",
+        "reverb"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaVintageVerb",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/basic_bell_keys": {
+      "id": "keys/basic_bell_keys",
+      "name": "Basic Bell Keys.adg",
+      "category": "keys",
+      "uri": "query:Sounds#Synth%20Keys:FileId_3779",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "bell"
+      ],
+      "path": "sounds/Synth Keys/Basic Bell Keys.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/bellatine": {
+      "id": "keys/bellatine",
+      "name": "Bellatine.adv",
+      "category": "keys",
+      "uri": "query:Sounds#Piano%20&%20Keys:FileId_5781",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "bell"
+      ],
+      "path": "sounds/Piano & Keys/Bellatine.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/childhood_home_piano": {
+      "id": "keys/childhood_home_piano",
+      "name": "Childhood Home Piano.adg",
+      "category": "keys",
+      "uri": "query:Sounds#Piano%20&%20Keys:FileId_3874",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "piano"
+      ],
+      "path": "sounds/Piano & Keys/Childhood Home Piano.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/dark_sky_keys": {
+      "id": "keys/dark_sky_keys",
+      "name": "Dark Sky Keys.adg",
+      "category": "keys",
+      "uri": "query:Sounds#Synth%20Keys:FileId_3796",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "dark"
+      ],
+      "path": "sounds/Synth Keys/Dark Sky Keys.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/e_piano_cheap": {
+      "id": "keys/e_piano_cheap",
+      "name": "E-Piano Cheap.adv",
+      "category": "keys",
+      "uri": "query:Sounds#Piano%20&%20Keys:FileId_5256",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "piano",
+        "epiano"
+      ],
+      "path": "sounds/Piano & Keys/E-Piano Cheap.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/e_piano_dreamy": {
+      "id": "keys/e_piano_dreamy",
+      "name": "E-Piano Dreamy.adv",
+      "category": "keys",
+      "uri": "query:Sounds#Piano%20&%20Keys:FileId_5824",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "piano",
+        "epiano"
+      ],
+      "path": "sounds/Piano & Keys/E-Piano Dreamy.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/e_piano_mki_mellow": {
+      "id": "keys/e_piano_mki_mellow",
+      "name": "E-Piano MKI Mellow.adv",
+      "category": "keys",
+      "uri": "query:Sounds#Piano%20&%20Keys:FileId_5734",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "piano",
+        "epiano"
+      ],
+      "path": "sounds/Piano & Keys/E-Piano MKI Mellow.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/fuzzy_analog_keys": {
+      "id": "keys/fuzzy_analog_keys",
+      "name": "Fuzzy Analog Keys.adg",
+      "category": "keys",
+      "uri": "query:Sounds#Synth%20Keys:FileId_3801",
+      "source": "live_factory",
+      "tags": [
+        "keys"
+      ],
+      "path": "sounds/Synth Keys/Fuzzy Analog Keys.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "keys/plucked_keys": {
+      "id": "keys/plucked_keys",
+      "name": "Plucked Keys.adv",
+      "category": "keys",
+      "uri": "query:Sounds#Synth%20Keys:FileId_5541",
+      "source": "live_factory",
+      "tags": [
+        "keys",
+        "pluck"
+      ],
+      "path": "sounds/Synth Keys/Plucked Keys.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/air_flute_magnus": {
+      "id": "lead/air_flute_magnus",
+      "name": "Air Flute Magnus.adv",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_4911",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "flute"
+      ],
+      "path": "sounds/Synth Lead/Air Flute Magnus.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/basic_glide_lead": {
+      "id": "lead/basic_glide_lead",
+      "name": "Basic Glide Lead.adg",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_3740",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "glide"
+      ],
+      "path": "sounds/Synth Lead/Basic Glide Lead.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/basic_sine_drive_lead": {
+      "id": "lead/basic_sine_drive_lead",
+      "name": "Basic Sine Drive Lead.adg",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_3743",
+      "source": "live_factory",
+      "tags": [
+        "lead"
+      ],
+      "path": "sounds/Synth Lead/Basic Sine Drive Lead.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/fm_glide_lead": {
+      "id": "lead/fm_glide_lead",
+      "name": "FM Glide Lead.adv",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_5502",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "glide"
+      ],
+      "path": "sounds/Synth Lead/FM Glide Lead.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/saw_detune_sync_lead": {
+      "id": "lead/saw_detune_sync_lead",
+      "name": "Saw Detune Sync Lead.adv",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_5880",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "saw"
+      ],
+      "path": "sounds/Synth Lead/Saw Detune Sync Lead.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/saw_stack": {
+      "id": "lead/saw_stack",
+      "name": "Saw Stack.adv",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_4941",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "saw"
+      ],
+      "path": "sounds/Synth Lead/Saw Stack.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "lead/synthetic_flute": {
+      "id": "lead/synthetic_flute",
+      "name": "Synthetic Flute.adg",
+      "category": "lead",
+      "uri": "query:Sounds#Synth%20Lead:FileId_3768",
+      "source": "live_factory",
+      "tags": [
+        "lead",
+        "flute"
+      ],
+      "path": "sounds/Synth Lead/Synthetic Flute.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/5ths_detuned_pad": {
+      "id": "pad/5ths_detuned_pad",
+      "name": "5ths Detuned Pad.adv",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_5432",
+      "source": "live_factory",
+      "tags": [
+        "pad"
+      ],
+      "path": "sounds/Pad/5ths Detuned Pad.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/after_glow_pad": {
+      "id": "pad/after_glow_pad",
+      "name": "After Glow Pad.adg",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_3903",
+      "source": "live_factory",
+      "tags": [
+        "pad"
+      ],
+      "path": "sounds/Pad/After Glow Pad.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/atmos_pad": {
+      "id": "pad/atmos_pad",
+      "name": "Atmos Pad.adv",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_4881",
+      "source": "live_factory",
+      "tags": [
+        "pad"
+      ],
+      "path": "sounds/Pad/Atmos Pad.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/biig_saw_pad": {
+      "id": "pad/biig_saw_pad",
+      "name": "Biig Saw Pad.adv",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_5297",
+      "source": "live_factory",
+      "tags": [
+        "pad",
+        "saw"
+      ],
+      "path": "sounds/Pad/Biig Saw Pad.adv",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/dark_corner_pad": {
+      "id": "pad/dark_corner_pad",
+      "name": "Dark Corner Pad.adg",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_3919",
+      "source": "live_factory",
+      "tags": [
+        "pad",
+        "dark"
+      ],
+      "path": "sounds/Pad/Dark Corner Pad.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "pad/dark_poly_pad": {
+      "id": "pad/dark_poly_pad",
+      "name": "Dark Poly Pad.adg",
+      "category": "pad",
+      "uri": "query:Sounds#Pad:FileId_3920",
+      "source": "live_factory",
+      "tags": [
+        "pad",
+        "dark"
+      ],
+      "path": "sounds/Pad/Dark Poly Pad.adg",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/keyscape": {
+      "id": "synth/keyscape",
+      "name": "Keyscape",
+      "category": "synth",
+      "uri": "query:Plugins#VST3:Spectrasonics:Keyscape",
+      "source": "vst3",
+      "tags": [
+        "synth",
+        "vst3",
+        "spectrasonics"
+      ],
+      "path": "plugins/VST3/Spectrasonics/Keyscape",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/omnisphere": {
+      "id": "synth/omnisphere",
+      "name": "Omnisphere",
+      "category": "synth",
+      "uri": "query:Plugins#VST3:Spectrasonics:Omnisphere",
+      "source": "vst3",
+      "tags": [
+        "synth",
+        "vst3",
+        "spectrasonics"
+      ],
+      "path": "plugins/VST3/Spectrasonics/Omnisphere",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/serum": {
+      "id": "synth/serum",
+      "name": "Serum",
+      "category": "synth",
+      "uri": "query:Plugins#VST3:Xfer%20Records:Serum",
+      "source": "vst3",
+      "tags": [
+        "synth",
+        "vst3",
+        "xfer_records"
+      ],
+      "path": "plugins/VST3/Xfer Records/Serum",
+      "pitch": null,
+      "macros": []
+    }
+  }
+}

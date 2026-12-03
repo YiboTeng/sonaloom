@@ -23,16 +23,25 @@ class TestCli(unittest.TestCase):
         data = json.loads(buf.getvalue())
         self.assertEqual(data["project"], "sonaloom")
         self.assertEqual(data["version"], __version__)
-        self.assertEqual(data["status"], "iteration_1_ready")
+        self.assertEqual(data["status"], "iteration_2_ready")
 
     def test_render_dry_run_for_synth_trap_and_drill_specs(self) -> None:
+        catalog_path = ROOT / "knowledge/catalog/sound-catalog.json"
         for rel_path, expected_genre in (
             ("knowledge/examples/synth_trap_don_yeat.json", "synth_trap"),
             ("knowledge/examples/drill_uk_dark.json", "drill"),
         ):
             buf = io.StringIO()
             with redirect_stdout(buf):
-                code = main(["render", str(ROOT / rel_path), "--dry-run"])
+                code = main(
+                    [
+                        "render",
+                        str(ROOT / rel_path),
+                        "--catalog",
+                        str(catalog_path),
+                        "--dry-run",
+                    ]
+                )
             self.assertEqual(code, 0)
             data = json.loads(buf.getvalue())
             self.assertEqual(data["genre"], expected_genre)

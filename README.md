@@ -46,13 +46,18 @@ uvx --default-index https://pypi.tuna.tsinghua.edu.cn/simple \
 ## 快速验证
 
 ```bash
-PYTHONPATH=src python3 -m sonaloom.cli info
-PYTHONPATH=src python3 scripts/probe_ableton_live.py --mode ping
-PYTHONPATH=src python3 -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json --dry-run
-PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
+# 扫描本机 Live 11 音色/VST3 生成全量与精选资产表（需先打开 Live 11）
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog scan --probe-macros
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog list --category bass
+
+# 离线解析 catalog:// 语义引用并编译 BeatSpec
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json --dry-run
+
+# 运行全量单元测试（含 YIN 808 基频标定测试）
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
 
 # 刷新交互式架构与调用链图谱（生成 docs/code-map.html，浏览器直接打开）
-python3 scripts/generate_code_map.py
+.venv/bin/python scripts/generate_code_map.py
 ```
 
 ## 路线图与进度
@@ -60,6 +65,7 @@ python3 scripts/generate_code_map.py
 详细迭代记录与核心决策见：[docs/PROGRESS.md](docs/PROGRESS.md)。
 
 - [x] **迭代一**：通用 JSON `BeatSpec` 契约 + 曲风无关细粒度原子算子 + `SL_` 轨道安全清理 + 4 大曲风 Playbook（Synth Trap / Dark Trap / Memphis / Drill）+ `compose-beat-from-brief` Skill
-- [ ] **迭代二**：本机采样基频自动标定 + `.adg` 宏规范化资产库（Phase 0 实战化）
+- [x] **迭代二**：本机 Live 11 / VST3 / 用户 `.adg` 与采样扫描 + YIN 808 基频标定 + `catalog://` 语义资产层 + `curate-sound-assets` Skill
 - [ ] **迭代三**：混音路由/侧链 + `mix-analyzer` 听觉闭环 + 对话式局部改曲
 - [ ] **迭代四**：Suno / 参考音频智能 Flip 重铸入口集成
+- [ ] **迭代五**：标杆金曲深度拆解调研 + 和弦声部连接/旋律动机/单轨效果链专项提升
