@@ -8,15 +8,16 @@ from typing import Union
 
 @dataclass(frozen=True)
 class EffectSpec:
-    """效果器插件 URI 及按参数名指定的归一化旋钮值。"""
+    """效果器插件 URI、可选语义预设名（preset）及按参数名指定的旋钮覆盖值。"""
 
     uri: str
     params: dict[str, float] = field(default_factory=dict)
+    preset: str | None = None
 
 
 @dataclass(frozen=True)
 class TrackSpec:
-    """单条轨道的标识、命名（须以 SL_ 开头）、音源、效果链及初始混音参数。"""
+    """单条轨道的标识、命名（须以 SL_ 开头）、音源、效果链、高低通滤波与混音发送参数。"""
 
     id: str
     name: str
@@ -24,6 +25,9 @@ class TrackSpec:
     effects: tuple[EffectSpec, ...] = ()
     volume_db: float = -6.0
     panning: float = 0.0
+    highpass_hz: float | None = None
+    lowpass_hz: float | None = None
+    sends: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -52,7 +56,7 @@ class DrumPattern:
 
 @dataclass(frozen=True)
 class ChordEvent:
-    """单次和弦触发事件，以乐段内绝对拍点定位。"""
+    """单次和弦触发事件，以乐段内绝对拍点定位（支持斜杠转位如 'Fmaj7/E'）。"""
 
     start: float
     symbol: str
@@ -62,7 +66,7 @@ class ChordEvent:
 
 @dataclass(frozen=True)
 class ChordPattern:
-    """和声乐段：由 Agent 指定和弦进行与触发节奏，算子执行 Voicing 排列与微扫弦。"""
+    """和声乐段：支持平滑声部连接、斜杠低音、节奏切分脉冲与琶音分解。"""
 
     bars: int
     events: tuple[ChordEvent, ...]
@@ -70,23 +74,29 @@ class ChordPattern:
     voicing: str = "close_smooth"
     strum_beats: float = 0.015
     omit_root: bool = False
+    smooth_voice_leading: bool = False
+    arp_pattern: str | None = None
+    arp_step_beats: float = 0.5
+    pulse_steps: tuple[float, ...] = ()
+    gate: float = 0.85
     dropout_last_beats: float = 0.0
 
 
 @dataclass(frozen=True)
 class MelodicNote:
-    """单音旋律或 808 音符骨架，支持音名（如 'F#1'）或 MIDI 编号，并可标记滑音。"""
+    """单音旋律或 808 音符骨架，支持音名/MIDI、Legato 滑音及倚音前导（grace_from）。"""
 
     pitch: Union[str, int]
     start: float
     duration: float
     velocity: int = 96
     glide: bool = False
+    grace_from: Union[str, int, None] = None
 
 
 @dataclass(frozen=True)
 class MelodicPattern:
-    """旋律/808 通用乐段：算子负责调式吸附、音区约束、Legato 滑音重叠与段尾抽空。"""
+    """旋律/808 通用乐段：支持调式吸附、音区保护、滑音重叠、八度/五度叠层与力度曲线。"""
 
     bars: int
     notes: tuple[MelodicNote, ...]
@@ -94,6 +104,8 @@ class MelodicPattern:
     glide_overlap_beats: float = 0.06
     octave_min: int | None = None
     octave_max: int | None = None
+    layer_intervals: tuple[int, ...] = ()
+    velocity_contour: str = "flat"
     dropout_last_beats: float = 0.0
 
 

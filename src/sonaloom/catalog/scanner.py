@@ -23,6 +23,7 @@ LIVE_FACTORY_PATHS: tuple[tuple[str, str, str], ...] = (
     ("audio_effects/Dynamics", "fx", "live_factory"),
     ("audio_effects/Delay & Loop", "fx", "live_factory"),
     ("audio_effects/Reverb & Resonance", "fx", "live_factory"),
+    ("audio_effects/Pitch & Modulation", "fx", "live_factory"),
 )
 
 # 已知第三方音源厂牌/插件名，用于在 VST3 扫描中区分 synth 与 fx
@@ -55,6 +56,7 @@ TAG_KEYWORDS: tuple[tuple[str, str], ...] = (
     ("comp", "compressor"),
     ("limit", "limiter"),
     ("buss", "drum_buss"),
+    ("chorus", "chorus"),
 )
 
 # 面向 Agent 的高频精选白名单（精确匹配资产 ID，避免 700+ 全量条目挤爆上下文）
@@ -107,6 +109,7 @@ CURATED_ASSET_IDS = frozenset(
         # 核心效果器（原生 + 第三方 VST3）
         "fx/drum_buss",
         "fx/saturator",
+        "fx/chorus_ensemble",
         "fx/eq_eight",
         "fx/auto_filter",
         "fx/glue_compressor",

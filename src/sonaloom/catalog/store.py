@@ -66,7 +66,7 @@ def resolve_beat_spec_assets(spec: BeatSpec, catalog: SoundCatalog) -> BeatSpec:
     resolved_tracks: list[TrackSpec] = []
     for track in spec.tracks:
         resolved_fx = tuple(
-            EffectSpec(uri=resolve_asset_uri(fx.uri, catalog), params=fx.params)
+            replace(fx, uri=resolve_asset_uri(fx.uri, catalog))
             for fx in track.effects
         )
         resolved_tracks.append(

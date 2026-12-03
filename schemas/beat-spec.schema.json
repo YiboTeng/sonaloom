@@ -38,6 +38,7 @@
               "required": ["uri"],
               "properties": {
                 "uri": { "type": "string", "minLength": 1 },
+                "preset": { "type": ["string", "null"] },
                 "params": {
                   "type": "object",
                   "additionalProperties": { "type": "number" }
@@ -46,7 +47,13 @@
             }
           },
           "volume_db": { "type": "number", "default": -6.0 },
-          "panning": { "type": "number", "minimum": -1.0, "maximum": 1.0, "default": 0.0 }
+          "panning": { "type": "number", "minimum": -1.0, "maximum": 1.0, "default": 0.0 },
+          "highpass_hz": { "type": ["number", "null"], "minimum": 26, "maximum": 1000 },
+          "lowpass_hz": { "type": ["number", "null"], "minimum": 120, "maximum": 18000 },
+          "sends": {
+            "type": "object",
+            "additionalProperties": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+          }
         }
       }
     },

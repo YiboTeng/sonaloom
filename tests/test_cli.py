@@ -23,13 +23,14 @@ class TestCli(unittest.TestCase):
         data = json.loads(buf.getvalue())
         self.assertEqual(data["project"], "sonaloom")
         self.assertEqual(data["version"], __version__)
-        self.assertEqual(data["status"], "iteration_2_ready")
+        self.assertEqual(data["status"], "iteration_5_ready")
 
     def test_render_dry_run_for_synth_trap_and_drill_specs(self) -> None:
         catalog_path = ROOT / "knowledge/catalog/sound-catalog.json"
-        for rel_path, expected_genre in (
-            ("knowledge/examples/synth_trap_don_yeat.json", "synth_trap"),
-            ("knowledge/examples/drill_uk_dark.json", "drill"),
+        for rel_path, expected_genre, expected_bars in (
+            ("knowledge/examples/synth_trap_don_yeat.json", "synth_trap", 16),
+            ("knowledge/examples/synth_trap_octane_yeat.json", "synth_trap_octane_yeat", 28),
+            ("knowledge/examples/drill_uk_dark.json", "drill", 16),
         ):
             buf = io.StringIO()
             with redirect_stdout(buf):
@@ -45,7 +46,7 @@ class TestCli(unittest.TestCase):
             self.assertEqual(code, 0)
             data = json.loads(buf.getvalue())
             self.assertEqual(data["genre"], expected_genre)
-            self.assertEqual(data["total_bars"], 16)
+            self.assertEqual(data["total_bars"], expected_bars)
             self.assertTrue(all(t["name"].startswith("SL_") for t in data["tracks"]))
 
 

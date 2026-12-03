@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "daw": "Ableton Live 11 Suite",
-  "asset_count": 1868,
+  "asset_count": 1872,
   "assets": {
     "bass/808_drifter": {
       "id": "bass/808_drifter",
@@ -1421,7 +1421,8 @@
       "uri": "query:Sounds#Bass:FileId_5275",
       "source": "live_factory",
       "tags": [
-        "bass"
+        "bass",
+        "chorus"
       ],
       "path": "sounds/Bass/JX Chorus Bass.adv",
       "pitch": null,
@@ -2885,7 +2886,8 @@
       "uri": "query:Sounds#Bass:FileId_5822",
       "source": "live_factory",
       "tags": [
-        "bass"
+        "bass",
+        "chorus"
       ],
       "path": "sounds/Bass/Vintage Chorus Bass.adv",
       "pitch": null,
@@ -5185,6 +5187,19 @@
       "pitch": null,
       "macros": []
     },
+    "fx/auto_pan": {
+      "id": "fx/auto_pan",
+      "name": "Auto Pan",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Auto%20Pan",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Auto Pan",
+      "pitch": null,
+      "macros": []
+    },
     "fx/b360_5_0_quad": {
       "id": "fx/b360_5_0_quad",
       "name": "B360 5.0/Quad",
@@ -5677,7 +5692,8 @@
         "fx",
         "vst3",
         "plugin_alliance",
-        "delay"
+        "delay",
+        "chorus"
       ],
       "path": "plugins/VST3/Plugin Alliance/bx_bluechorus2",
       "pitch": null,
@@ -6669,6 +6685,20 @@
         "eq"
       ],
       "path": "audio_effects/EQ & Filters/Channel EQ",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/chorus_ensemble": {
+      "id": "fx/chorus_ensemble",
+      "name": "Chorus-Ensemble",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Chorus-Ensemble",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "chorus"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Chorus-Ensemble",
       "pitch": null,
       "macros": []
     },
@@ -13910,6 +13940,19 @@
       "pitch": null,
       "macros": []
     },
+    "fx/phaser_flanger": {
+      "id": "fx/phaser_flanger",
+      "name": "Phaser-Flanger",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Phaser-Flanger",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Phaser-Flanger",
+      "pitch": null,
+      "macros": []
+    },
     "fx/playlist_rider_mono": {
       "id": "fx/playlist_rider_mono",
       "name": "PlaylistRider Mono",
@@ -15642,6 +15685,19 @@
         "compressor"
       ],
       "path": "plugins/VST3/Plugin Alliance/Shadow Hills Mastering Compressor",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/shifter": {
+      "id": "fx/shifter",
+      "name": "Shifter",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Shifter",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Shifter",
       "pitch": null,
       "macros": []
     },
@@ -20618,7 +20674,8 @@
       "uri": "query:Sounds#Synth%20Keys:FileId_5538",
       "source": "live_factory",
       "tags": [
-        "keys"
+        "keys",
+        "chorus"
       ],
       "path": "sounds/Synth Keys/Nasal Chorus Keys.adv",
       "pitch": null,
@@ -24196,7 +24253,8 @@
       "uri": "query:Sounds#Pad:FileId_5442",
       "source": "live_factory",
       "tags": [
-        "pad"
+        "pad",
+        "chorus"
       ],
       "path": "sounds/Pad/Chorus & Strings Sweep Pad.adv",
       "pitch": null,
@@ -24932,7 +24990,8 @@
       "uri": "query:Sounds#Pad:FileId_5798",
       "source": "live_factory",
       "tags": [
-        "pad"
+        "pad",
+        "chorus"
       ],
       "path": "sounds/Pad/Morning Chorus Pad.adv",
       "pitch": null,
@@ -25130,7 +25189,8 @@
       "uri": "query:Sounds#Pad:FileId_5456",
       "source": "live_factory",
       "tags": [
-        "pad"
+        "pad",
+        "chorus"
       ],
       "path": "sounds/Pad/Muted Chorus Pad.adv",
       "pitch": null,

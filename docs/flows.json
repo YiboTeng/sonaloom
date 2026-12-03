@@ -31,10 +31,10 @@
           "io": "BeatSpec -> 按段落矩阵调用细粒度原子算子 -> CompiledBeat"
         },
         {
-          "stage": "3a. 和弦 Voicing 与微扫弦算子",
+          "stage": "3a. 和弦平滑声部连接、斜杠低音、脉冲与琶音算子",
           "file": "src/sonaloom/music/chords.py",
           "symbol": "compile_chord_pattern",
-          "io": "ChordPattern -> Voicing 排列 + 微扫弦错拍 + 段尾抽空"
+          "io": "ChordPattern -> 平滑 Voicing / Slash 低音 + 切分脉冲或琶音分解 + 段尾抽空"
         },
         {
           "stage": "3b. 鼓组步进、滚奏与 Swing 算子",
@@ -43,16 +43,16 @@
           "io": "DrumPattern -> 主拍点展开 + 局部碎镲滚奏 + Swing 微偏移 + 力度起伏"
         },
         {
-          "stage": "3c. 旋律与 808 通用滑音算子",
+          "stage": "3c. 旋律与 808 滑音、倚音与叠层算子",
           "file": "src/sonaloom/music/melodic.py",
           "symbol": "compile_melodic_pattern",
-          "io": "MelodicPattern -> 音名解析 + 调式吸附 + 音区保护 + Legato 滑音重叠"
+          "io": "MelodicPattern -> 调式吸附 + 音区保护 + Legato 滑音 + 倚音/叠层/呼吸力度曲线"
         },
         {
-          "stage": "4. DAW 工程渲染编排",
+          "stage": "4. DAW 工程渲染编排（含双高低通与语义 FX 预设）",
           "file": "src/sonaloom/bridge/renderer.py",
           "symbol": "render_beat_to_daw",
-          "io": "清理旧 SL_ 轨道 -> 建轨、载音源/FX、调旋钮、写 Clip、铺时间线、调电平"
+          "io": "清理旧 SL_ 轨道 -> 建轨、载音源、挂高通/低通、套语义 FX 预设、写 Clip、铺时间线"
         },
         {
           "stage": "5. 托管轨道安全清理（仅删 SL_）",
@@ -149,6 +149,32 @@
           "file": "src/sonaloom/catalog/scanner.py",
           "symbol": "build_curated_catalog",
           "io": "全量资产 -> 约 50 条高频曲风精选 + 全部用户自定义资产"
+        }
+      ]
+    },
+    {
+      "id": "verify_and_refine",
+      "name": "伴奏体检闭环与原地热更新精修链路",
+      "summary": "对导出的立体声伴奏 WAV 执行 5 频段/相位/峰值余量体检，或快查 Live 11 实时电平，随后通过原地热更新（tweak）或单轨重渲（--only-track）快速微调。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli verify work/bounce.wav",
+      "steps": [
+        {
+          "stage": "1. WAV 伴奏健康体检",
+          "file": "src/sonaloom/verify/analyzer.py",
+          "symbol": "analyze_beat_wav",
+          "io": "立体声 WAV -> AuditReport（Peak/RMS/Crest/5频段/低频单声道相关性与修正建议）"
+        },
+        {
+          "stage": "2. 在线电平冒烟快查",
+          "file": "src/sonaloom/verify/live_meters.py",
+          "symbol": "audit_live_meters",
+          "io": "采样 SL_ 轨道实时电平峰值 -> 快速捕获哑巴轨与削顶轨"
+        },
+        {
+          "stage": "3. 原地热更新（0.1 秒生效）",
+          "file": "src/sonaloom/bridge/renderer.py",
+          "symbol": "tweak_track_in_place",
+          "io": "按轨道名原地调整 volume_db / pan / sends / 插件旋钮，不删轨不中断播放"
         }
       ]
     }

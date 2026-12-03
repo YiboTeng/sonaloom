@@ -1,8 +1,8 @@
-"""基础乐理原子函数：音名解析、调式吸附与和弦 Voicing 排列。"""
+"""基础乐理原子函数：音名解析、调式吸附、斜杠转位和平滑声部连接 Voicing。"""
 
 from __future__ import annotations
 
-from typing import Union
+from typing import Sequence, Union
 
 PITCH_CLASSES: dict[str, int] = {
     "C": 0,
@@ -38,10 +38,13 @@ CHORD_INTERVALS: dict[str, tuple[int, ...]] = {
     "m": (0, 3, 7),
     "5": (0, 7, 12),
     "dim": (0, 3, 6),
+    "dim7": (0, 3, 6, 9),
     "sus2": (0, 2, 7),
     "sus4": (0, 5, 7),
+    "7": (0, 4, 7, 10),
     "maj7": (0, 4, 7, 11),
     "m7": (0, 3, 7, 10),
+    "m7b5": (0, 3, 6, 10),
     "add9": (0, 4, 7, 14),
     "madd9": (0, 3, 7, 14),
     "maj9": (0, 4, 7, 11, 14),
@@ -88,13 +91,31 @@ def clamp_octave_range(midi_pitch: int, octave_min: int | None, octave_max: int 
     return midi_pitch
 
 
+def parse_slash_chord(symbol: str) -> tuple[int, tuple[int, ...], int | None]:
+    """解析和弦标记（支持斜杠转位如 'Fmaj7/E'、'Cm/Bb'），返回 (root_pc, intervals, bass_pc)。"""
+    chord_part, _, bass_part = symbol.partition("/")
+    if len(chord_part) >= 2 and chord_part[1] in ("#", "b"):
+        root_name, quality = chord_part[:2], chord_part[2:]
+    else:
+        root_name, quality = chord_part[:1], chord_part[1:]
+    bass_pc = PITCH_CLASSES[bass_part] if bass_part else None
+    return PITCH_CLASSES[root_name], CHORD_INTERVALS[quality or "maj"], bass_pc
+
+
 def parse_chord_symbol(symbol: str) -> tuple[int, tuple[int, ...]]:
     """解析和弦标记（如 'F#m9'、'C5'、'Dmadd9'），返回 (pitch_class, intervals)。"""
-    if len(symbol) >= 2 and symbol[1] in ("#", "b"):
-        root_name, quality = symbol[:2], symbol[2:]
-    else:
-        root_name, quality = symbol[:1], symbol[1:]
-    return PITCH_CLASSES[root_name], CHORD_INTERVALS[quality or "maj"]
+    root_pc, intervals, _ = parse_slash_chord(symbol)
+    return root_pc, intervals
+
+
+def _smooth_to_center(pitches: list[int], target_center: float) -> list[int]:
+    """将各声部按八度微调，使整体重心最贴近前一和弦中心（最小半音移动连接）。"""
+    shifted: list[int] = []
+    for p in pitches:
+        candidates = (p - 12, p, p + 12)
+        best = min(candidates, key=lambda c: abs(c - target_center))
+        shifted.append(best)
+    return sorted(set(shifted))
 
 
 def voice_chord(
@@ -103,9 +124,11 @@ def voice_chord(
     base_octave: int = 3,
     voicing: str = "close_smooth",
     omit_root: bool = False,
+    prev_pitches: Sequence[int] | None = None,
+    smooth_voice_leading: bool = False,
 ) -> list[int]:
-    """按指定声部排列策略生成和弦 MIDI 音高列表。"""
-    pitch_class, intervals = parse_chord_symbol(symbol)
+    """按指定声部排列策略生成和弦 MIDI 音高列表，支持斜杠低音与最小移动平滑声部连接。"""
+    pitch_class, intervals, bass_pc = parse_slash_chord(symbol)
     root = (base_octave + 1) * 12 + pitch_class
     pitches = [root + iv for iv in intervals]
 
@@ -114,16 +137,31 @@ def voice_chord(
 
     if voicing == "close_smooth":
         # 紧凑顺滑排列：超过 E5(76) 的扩展音折叠低八度
-        return sorted(p - 12 if p > 76 else p for p in pitches)
-    if voicing == "open_wide":
+        voiced = sorted(p - 12 if p > 76 else p for p in pitches)
+    elif voicing == "open_wide":
         # 宽阔合成器排列：将三音（中间声部）抬高八度，适合 Don Toliver / Yeat 宽 Pad
         if len(pitches) >= 3:
             pitches[1] += 12
-        return sorted(pitches)
-    if voicing == "upper_pad":
+        voiced = sorted(pitches)
+    elif voicing == "upper_pad":
         # 高音区铺底：仅保留上方色彩音，避开中低频竞争
-        return sorted(pitches[1:4] if len(pitches) >= 4 else pitches)
-    if voicing == "power":
+        voiced = sorted(pitches[1:4] if len(pitches) >= 4 else pitches)
+    elif voicing == "power":
         # 强力暗黑五度/八度骨架：适合 Dark Trap / Rage 合成器强音
-        return [root, root + 7, root + 12]
-    return sorted(pitches)
+        voiced = [root, root + 7, root + 12]
+    else:
+        voiced = sorted(pitches)
+
+    # 启用平滑声部连接时，使上层声部围绕上一和弦重心就近落位，消除僵硬整体大跳
+    if smooth_voice_leading and prev_pitches:
+        target_center = sum(prev_pitches) / len(prev_pitches)
+        voiced = _smooth_to_center(voiced, target_center)
+
+    # 若为斜杠转位和弦（如 Fmaj7/E），将指定低音锚定在最底端声部
+    if bass_pc is not None:
+        bass_note = (base_octave + 1) * 12 + bass_pc
+        while bass_note >= voiced[0]:
+            bass_note -= 12
+        voiced = [bass_note, *voiced]
+
+    return voiced

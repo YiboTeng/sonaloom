@@ -11,7 +11,14 @@ from sonaloom.bridge.models import (
     SessionInfo,
     TrackSummary,
 )
-from sonaloom.bridge.renderer import MANAGED_TRACK_PREFIX, render_beat_to_daw
+from sonaloom.bridge.renderer import (
+    FX_PRESETS,
+    MANAGED_TRACK_PREFIX,
+    hz_to_auto_filter_freq,
+    render_beat_to_daw,
+    resolve_effect_params,
+    tweak_track_in_place,
+)
 
 __all__ = [
     "AbletonMcpAdapter",
@@ -21,9 +28,13 @@ __all__ = [
     "DeviceInfo",
     "DeviceParameter",
     "DriverInfo",
+    "FX_PRESETS",
     "MANAGED_TRACK_PREFIX",
     "MidiNote",
     "SessionInfo",
     "TrackSummary",
+    "hz_to_auto_filter_freq",
     "render_beat_to_daw",
+    "resolve_effect_params",
+    "tweak_track_in_place",
 ]

@@ -47,7 +47,9 @@
         }
       ],
       "volume_db": -12.5,
-      "panning": -0.1
+      "panning": -0.1,
+      "highpass_hz": 160.0,
+      "sends": { "0": 0.22 }
     },
     {
       "id": "keys",
@@ -60,7 +62,9 @@
         }
       ],
       "volume_db": -10.0,
-      "panning": 0.08
+      "panning": 0.08,
+      "highpass_hz": 140.0,
+      "sends": { "0": 0.16, "1": 0.12 }
     },
     {
       "id": "lead",
@@ -74,7 +78,9 @@
         }
       ],
       "volume_db": -11.5,
-      "panning": 0.06
+      "panning": 0.06,
+      "highpass_hz": 180.0,
+      "sends": { "0": 0.20, "1": 0.18 }
     }
   ],
   "patterns": {

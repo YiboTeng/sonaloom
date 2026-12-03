@@ -99,6 +99,13 @@ class AbletonMcpAdapter:
             for t in data["tracks"]
         ]
 
+    def find_track_by_name(self, name: str) -> TrackSummary:
+        """按轨道名查找工程中的目标轨道，未找到时抛出 KeyError。"""
+        for track in self.list_tracks():
+            if track.name == name:
+                return track
+        raise KeyError(f"Track not found in Ableton session: {name}")
+
     def delete_tracks_by_prefix(self, prefix: str = "SL_") -> list[str]:
         """仅删除名称以指定前缀（默认 SL_）开头的托管轨道，绝不触碰用户自有轨道。"""
         targets = [t for t in self.list_tracks() if t.name.startswith(prefix)]
@@ -115,6 +122,32 @@ class AbletonMcpAdapter:
             )
             deleted.append(track.name)
         return list(reversed(deleted))
+
+    def delete_track_by_name(self, name: str) -> bool:
+        """删除单条以 SL_ 开头的托管轨道（供 --only-track 局部重建使用）。"""
+        if not name.startswith("SL_"):
+            raise ValueError(f"Refusing to delete non-SL_ track: {name}")
+        targets = [t for t in self.list_tracks() if t.name == name]
+        for track in reversed(targets):
+            self._call(
+                "edit_structure",
+                {
+                    "action": "delete_track",
+                    "track_index": track.index,
+                    "target_id": track.target_id,
+                },
+            )
+        return bool(targets)
+
+    def get_track_meter_level(self, track_index: int) -> float:
+        """读取指定轨道当前的实时输出电平（0.0 ~ 1.0+）。"""
+        data = self._call("get_track_info", {"track_index": track_index})
+        return float(data.get("output_meter_level", 0.0))
+
+    def get_master_meter_level(self) -> float:
+        """读取 Master 总线当前的实时输出电平（0.0 ~ 1.0+）。"""
+        data = self._call("get_session_info")
+        return float(data.get("master_track", {}).get("output_meter_level", 0.0))
 
     def set_tempo(self, bpm: float) -> float:
         return self._call("set_tempo", {"tempo": bpm})["tempo"]

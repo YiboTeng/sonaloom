@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "daw": "Ableton Live 11 Suite",
-  "asset_count": 56,
+  "asset_count": 57,
   "assets": {
     "bass/808_drifter": {
       "id": "bass/808_drifter",
@@ -197,6 +197,20 @@
         "filter"
       ],
       "path": "audio_effects/EQ & Filters/Auto Filter",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/chorus_ensemble": {
+      "id": "fx/chorus_ensemble",
+      "name": "Chorus-Ensemble",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Chorus-Ensemble",
+      "source": "live_factory",
+      "tags": [
+        "fx",
+        "chorus"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Chorus-Ensemble",
       "pitch": null,
       "macros": []
     },

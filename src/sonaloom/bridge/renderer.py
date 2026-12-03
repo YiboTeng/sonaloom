@@ -1,22 +1,94 @@
-"""将编译后的 CompiledBeat 通过 DawBackend 实时渲染到 DAW 工程。"""
+"""将编译后的 CompiledBeat 实时渲染到 DAW，支持语义效果器预设、双高低通滤波与原地热更新。"""
 
 from __future__ import annotations
 
-from typing import Any
+import math
+from typing import Any, Sequence
 
 from sonaloom.bridge.backend import DawBackend
 from sonaloom.music.compiler import CompiledBeat
+from sonaloom.spec.models import EffectSpec
 
 MANAGED_TRACK_PREFIX = "SL_"
+URI_AUTO_FILTER = "query:AudioFx#EQ%20&%20Filters:Auto%20Filter"
+
+# 基于本机 Ableton Live 11.3.43 实测参数名与范围封装的商业曲风效果器预设
+FX_PRESETS: dict[str, dict[str, float]] = {
+    # 808 温暖软削波：补足 100–250 Hz 小音箱可听泛音并控制输出余量
+    "808_warm_clip": {
+        "Drive": 7.5,
+        "Soft Clip": 1.0,
+        "Output": -3.5,
+        "Dry/Wet": 0.65,
+    },
+    # Yeat / BNYX 赛博工业过载 808：更强谐波引擎轰鸣感
+    "808_yeat_grit": {
+        "Drive": 13.0,
+        "Type": 2.0,
+        "Soft Clip": 1.0,
+        "Output": -6.0,
+        "Dry/Wet": 0.75,
+    },
+    # 现代商业 Trap 硬鼓：紧致中高频冲击 + 瞬态突出，保留 9–11 dB Crest 动态
+    "trap_drum_punch": {
+        "Drive": 0.28,
+        "Drive Type": 1.0,
+        "Crunch": 0.22,
+        "Transients": 0.25,
+        "Dry/Wet": 0.85,
+    },
+    # Call Back / Mike Dean 式星海合成器宽度（Live 11 Chorus-Ensemble Ensemble 模式）
+    "wide_synth_halo": {
+        "Mode": 1.0,
+        "Amount": 0.55,
+        "Rate": 0.28,
+        "HPF Enabled": 1.0,
+        "Width": 0.92,
+        "Warmth": 0.35,
+        "Dry/Wet": 0.48,
+    },
+    # OCTANE 节拍同步乒乓空间延迟（ValhallaDelay 自带 Ducking 防脏）
+    "octane_delay_space": {
+        "Mix": 0.24,
+        "DelayStyle": 0.75,
+        "Feedback": 0.34,
+        "Width": 0.9,
+        "LowCut": 0.40,
+        "HighCut": 0.55,
+        "Ducking": 0.25,
+    },
+    # 暗黑/太空复古长混响（ValhallaVintageVerb 高低切防低中频泥泞）
+    "dark_tape_verb": {
+        "Mix": 0.32,
+        "Decay": 0.42,
+        "LowCut": 0.44,
+        "HighCut": 0.52,
+    },
+}
 
 
-def _apply_effect_params(
+def resolve_effect_params(fx: EffectSpec) -> dict[str, float]:
+    """合并效果器语义预设（preset）与显式旋钮覆盖值（后者优先级更高）。"""
+    merged: dict[str, float] = {}
+    if fx.preset:
+        merged.update(FX_PRESETS[fx.preset])
+    merged.update(fx.params)
+    return merged
+
+
+def hz_to_auto_filter_freq(hz: float) -> float:
+    """将赫兹频率换算为 Live 11 Auto Filter 的 Frequency 参数值（MIDI 音高刻度 20..135）。"""
+    midi_val = 69.0 + 12.0 * math.log2(hz / 440.0)
+    return round(max(20.0, min(135.0, midi_val)), 3)
+
+
+def _apply_named_params(
     daw: DawBackend,
     track_index: int,
     device_index: int,
     overrides: dict[str, float],
 ) -> dict[str, float]:
-    """按参数名称匹配设备已暴露的旋钮并写入归一化值。"""
+    """按参数名称匹配设备已暴露的旋钮并写入数值。"""
     if not overrides:
         return {}
     chain = daw.get_device_chain(track_index)
@@ -30,24 +102,79 @@ def _apply_effect_params(
     return applied
 
 
+def tweak_track_in_place(
+    daw: DawBackend,
+    track_name: str,
+    *,
+    volume_db: float | None = None,
+    panning: float | None = None,
+    mute: bool | None = None,
+    solo: bool | None = None,
+    sends: dict[int, float] | None = None,
+    device_index: int | None = None,
+    device_params: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """原地热更新已存在轨道的混音参数或效果器旋钮，不删轨、不重载插件、不打断播放。"""
+    track = daw.find_track_by_name(track_name)
+    mixer_result: dict[str, Any] = {}
+    if any(v is not None for v in (volume_db, panning, mute, solo, sends)):
+        mixer_result = daw.set_track_mixer(
+            track.index,
+            volume_db=volume_db,
+            panning=panning,
+            mute=mute,
+            solo=solo,
+            sends=sends,
+        )
+
+    applied_params: dict[str, float] = {}
+    if device_index is not None and device_params:
+        applied_params = _apply_named_params(daw, track.index, device_index, device_params)
+
+    return {
+        "track_name": track.name,
+        "track_index": track.index,
+        "mixer": mixer_result,
+        "device_index": device_index,
+        "applied_params": applied_params,
+    }
+
+
 def render_beat_to_daw(
     compiled: CompiledBeat,
     daw: DawBackend,
     *,
     replace_managed: bool = True,
+    only_track_ids: Sequence[str] | None = None,
     auto_play: bool = False,
     include_locators: bool = False,
 ) -> dict[str, Any]:
-    """在 DAW 中清理旧 SL_ 轨道（可选）并建轨、加载音源与效果链、写入 MIDI 与 Arrangement。"""
-    deleted_tracks = (
-        daw.delete_tracks_by_prefix(MANAGED_TRACK_PREFIX) if replace_managed else []
+    """在 DAW 中渲染整首工程或单轨精准重建（--only-track），支持双高低通滤波、语义预设与 Return 发送。"""
+    target_tracks = (
+        tuple(t for t in compiled.tracks if t.spec.id in set(only_track_ids))
+        if only_track_ids
+        else compiled.tracks
     )
+
+    deleted_tracks: list[str] = []
+    if only_track_ids:
+        # 单轨局部重建模式：仅删除并替换指定 id 对应的 SL_ 轨道
+        for t in target_tracks:
+            name = (
+                t.spec.name
+                if t.spec.name.startswith(MANAGED_TRACK_PREFIX)
+                else f"{MANAGED_TRACK_PREFIX}{t.spec.name}"
+            )
+            if daw.delete_track_by_name(name):
+                deleted_tracks.append(name)
+    elif replace_managed:
+        deleted_tracks = daw.delete_tracks_by_prefix(MANAGED_TRACK_PREFIX)
+
     daw.set_tempo(compiled.bpm)
 
     rendered_tracks: list[dict[str, Any]] = []
-    for compiled_track in compiled.tracks:
+    for compiled_track in target_tracks:
         spec = compiled_track.spec
-        # 确保由 SonaLoom 创建的托管轨道统一带 SL_ 前缀，便于后续安全清理更新
         track_name = (
             spec.name
             if spec.name.startswith(MANAGED_TRACK_PREFIX)
@@ -57,10 +184,40 @@ def render_beat_to_daw(
         daw.load_browser_item(track_index, spec.instrument_uri)
 
         fx_summary: list[dict[str, Any]] = []
-        for fx_offset, fx in enumerate(spec.effects, start=1):
+        next_device_index = 1
+
+        # 声明式高通低切：在效果链最前端挂载干净的 Auto Filter Highpass 防止低中频浑浊
+        if spec.highpass_hz is not None:
+            daw.load_browser_item(track_index, URI_AUTO_FILTER)
+            hp_params = {
+                "Filter Type": 1.0,
+                "Slope": 1.0,
+                "Frequency": hz_to_auto_filter_freq(spec.highpass_hz),
+                "Resonance": 0.0,
+            }
+            applied_hp = _apply_named_params(daw, track_index, next_device_index, hp_params)
+            fx_summary.append({"uri": URI_AUTO_FILTER, "highpass_hz": spec.highpass_hz, "params": applied_hp})
+            next_device_index += 1
+
+        # 声明式低通暗化：挂载 Auto Filter Lowpass 制造暗化水下/滤波桥质感
+        if spec.lowpass_hz is not None:
+            daw.load_browser_item(track_index, URI_AUTO_FILTER)
+            lp_params = {
+                "Filter Type": 0.0,
+                "Slope": 1.0,
+                "Frequency": hz_to_auto_filter_freq(spec.lowpass_hz),
+                "Resonance": 0.0,
+            }
+            applied_lp = _apply_named_params(daw, track_index, next_device_index, lp_params)
+            fx_summary.append({"uri": URI_AUTO_FILTER, "lowpass_hz": spec.lowpass_hz, "params": applied_lp})
+            next_device_index += 1
+
+        for fx in spec.effects:
             daw.load_browser_item(track_index, fx.uri)
-            applied = _apply_effect_params(daw, track_index, fx_offset, fx.params)
-            fx_summary.append({"uri": fx.uri, "params": applied})
+            merged_params = resolve_effect_params(fx)
+            applied = _apply_named_params(daw, track_index, next_device_index, merged_params)
+            fx_summary.append({"uri": fx.uri, "preset": fx.preset, "params": applied})
+            next_device_index += 1
 
         total_notes = 0
         for clip in compiled_track.clips:
@@ -74,7 +231,12 @@ def render_beat_to_daw(
                 placement.start_beat,
             )
 
-        daw.set_track_mixer(track_index, volume_db=spec.volume_db, panning=spec.panning)
+        daw.set_track_mixer(
+            track_index,
+            volume_db=spec.volume_db,
+            panning=spec.panning,
+            sends=spec.sends or None,
+        )
         rendered_tracks.append(
             {
                 "id": spec.id,
@@ -82,12 +244,15 @@ def render_beat_to_daw(
                 "track_index": track_index,
                 "clips": len(compiled_track.clips),
                 "notes": total_notes,
+                "highpass_hz": spec.highpass_hz,
+                "lowpass_hz": spec.lowpass_hz,
+                "sends": spec.sends,
                 "effects": fx_summary,
             }
         )
 
     # Ableton Live 11 的 CuePoint.name 为只读属性，仅在 Live 12+ 启用 Locator 命名写入
-    if include_locators:
+    if include_locators and not only_track_ids:
         for locator in compiled.locators:
             daw.create_locator(locator.name, locator.beat)
 
@@ -100,7 +265,7 @@ def render_beat_to_daw(
         "genre": compiled.genre,
         "bpm": compiled.bpm,
         "total_bars": int(compiled.total_beats // 4),
+        "only_track_ids": list(only_track_ids) if only_track_ids else None,
         "deleted_managed_tracks": deleted_tracks,
         "tracks": rendered_tracks,
-        "locators": [{"name": loc.name, "beat": loc.beat} for loc in compiled.locators],
     }

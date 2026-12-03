@@ -66,6 +66,11 @@ def _parse_pattern(raw: dict[str, Any]) -> PatternSpec:
             voicing=mods.get("voicing", "close_smooth"),
             strum_beats=float(mods.get("strum_beats", 0.015)),
             omit_root=bool(mods.get("omit_root", False)),
+            smooth_voice_leading=bool(mods.get("smooth_voice_leading", False)),
+            arp_pattern=mods.get("arp_pattern"),
+            arp_step_beats=float(mods.get("arp_step_beats", 0.5)),
+            pulse_steps=tuple(float(x) for x in mods.get("pulse_steps", ())),
+            gate=float(mods.get("gate", 0.85)),
             dropout_last_beats=float(mods.get("dropout_last_beats", 0.0)),
         )
 
@@ -77,6 +82,7 @@ def _parse_pattern(raw: dict[str, Any]) -> PatternSpec:
                 duration=float(n["duration"]),
                 velocity=int(n.get("velocity", 96)),
                 glide=bool(n.get("glide", False)),
+                grace_from=n.get("grace_from"),
             )
             for n in raw["notes"]
         )
@@ -88,6 +94,8 @@ def _parse_pattern(raw: dict[str, Any]) -> PatternSpec:
             glide_overlap_beats=float(mods.get("glide_overlap_beats", 0.06)),
             octave_min=int(oct_range[0]) if oct_range else None,
             octave_max=int(oct_range[1]) if oct_range else None,
+            layer_intervals=tuple(int(iv) for iv in mods.get("layer_intervals", ())),
+            velocity_contour=str(mods.get("velocity_contour", "flat")),
             dropout_last_beats=float(mods.get("dropout_last_beats", 0.0)),
         )
 
@@ -102,11 +110,18 @@ def parse_beat_spec(data: dict[str, Any]) -> BeatSpec:
             name=t["name"],
             instrument_uri=t["instrument_uri"],
             effects=tuple(
-                EffectSpec(uri=fx["uri"], params=dict(fx.get("params", {})))
+                EffectSpec(
+                    uri=fx["uri"],
+                    params=dict(fx.get("params", {})),
+                    preset=fx.get("preset"),
+                )
                 for fx in t.get("effects", [])
             ),
             volume_db=float(t.get("volume_db", -6.0)),
             panning=float(t.get("panning", 0.0)),
+            highpass_hz=float(t["highpass_hz"]) if t.get("highpass_hz") is not None else None,
+            lowpass_hz=float(t["lowpass_hz"]) if t.get("lowpass_hz") is not None else None,
+            sends={int(k): float(v) for k, v in t.get("sends", {}).items()},
         )
         for t in data["tracks"]
     )

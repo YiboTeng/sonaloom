@@ -9,12 +9,19 @@ import unittest
 from sonaloom.bridge import DeviceInfo, DeviceParameter, MidiNote, render_beat_to_daw
 from sonaloom.music import (
     compile_beat,
+    compile_chord_pattern,
     compile_melodic_pattern,
     parse_pitch,
     snap_pitch_to_scale,
     voice_chord,
 )
-from sonaloom.spec import MelodicNote, MelodicPattern, load_beat_spec
+from sonaloom.spec import (
+    ChordEvent,
+    ChordPattern,
+    MelodicNote,
+    MelodicPattern,
+    load_beat_spec,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -58,8 +65,9 @@ class FakeDawBackend:
         )
         return [
             DeviceInfo(0, "Synth", "Instrument", ()),
-            DeviceInfo(1, "FX1", "PluginDevice", params),
-            DeviceInfo(2, "FX2", "PluginDevice", params),
+            DeviceInfo(1, "Auto Filter", "AutoFilter", params),
+            DeviceInfo(2, "FX1", "PluginDevice", params),
+            DeviceInfo(3, "FX2", "PluginDevice", params),
         ]
 
     def set_device_parameter(
@@ -130,6 +138,75 @@ class TestAtomicOperatorsAndCompiler(unittest.TestCase):
         self.assertEqual(daw.tracks[:2], ["1-MIDI", "User_Guitar"])
         self.assertEqual(len(daw.tracks), 2 + 6)
         self.assertGreater(len(daw.param_calls), 0)
+
+    def test_slash_chord_smooth_voice_leading_pulse_and_arp(self) -> None:
+        # 斜杠低音 Fmaj7/E 应将 E 锚定在最底端声部（低于和弦主体音）
+        slash = voice_chord("Fmaj7/E", base_octave=3, voicing="open_wide")
+        self.assertEqual(slash[0] % 12, 4)
+        self.assertLess(slash[0], slash[1])
+
+        # 平滑声部连接应避免从 Em 到 Cm7 出现大幅整体跳动
+        first = voice_chord("Em7", base_octave=3, voicing="close_smooth")
+        second = voice_chord("Cm7", base_octave=3, voicing="close_smooth", prev_pitches=first, smooth_voice_leading=True)
+        center_delta = abs(sum(second) / len(second) - sum(first) / len(first))
+        self.assertLessEqual(center_delta, 4.0)
+
+        # 切分脉冲模式：2 个和弦 × 3 个脉冲点 × 至少 3 个声部
+        pulse_pat = ChordPattern(
+            bars=2,
+            events=(
+                ChordEvent(start=0.0, symbol="Emadd9", duration=4.0, velocity=80),
+                ChordEvent(start=4.0, symbol="Fmaj7/E", duration=4.0, velocity=78),
+            ),
+            base_octave=3,
+            voicing="open_wide",
+            smooth_voice_leading=True,
+            pulse_steps=(0.0, 1.5, 3.0),
+            gate=0.7,
+        )
+        pulse_notes = compile_chord_pattern(pulse_pat)
+        self.assertGreaterEqual(len(pulse_notes), 18)
+
+        # 琶音分解模式：4 拍 ÷ 0.5 拍步长 = 8 个依次触发的单音
+        arp_pat = ChordPattern(
+            bars=1,
+            events=(ChordEvent(start=0.0, symbol="Em7", duration=4.0, velocity=72),),
+            arp_pattern="up_down",
+            arp_step_beats=0.5,
+            gate=0.8,
+        )
+        arp_notes = compile_chord_pattern(arp_pat)
+        self.assertEqual(len(arp_notes), 8)
+        self.assertEqual([n.start_time for n in arp_notes[:4]], [0.0, 0.5, 1.0, 1.5])
+
+    def test_melodic_grace_layers_and_velocity_contour(self) -> None:
+        pat = MelodicPattern(
+            bars=2,
+            notes=(
+                MelodicNote(pitch="E3", start=0.0, duration=0.5, velocity=100),
+                MelodicNote(pitch="F3", start=2.0, duration=0.5, velocity=100, grace_from="E3"),
+                MelodicNote(pitch="B3", start=6.0, duration=0.5, velocity=100),
+            ),
+            layer_intervals=(12,),
+            velocity_contour="crescendo",
+        )
+        notes = compile_melodic_pattern(pat, key_root="E", scale="phrygian")
+        # 3 主音 + 3 高八度叠层 + 1 倚音前导 = 7 个音符
+        self.assertEqual(len(notes), 7)
+        grace_notes = [n for n in notes if abs(n.start_time - 1.875) < 1e-4]
+        self.assertEqual(len(grace_notes), 1)
+        # crescendo 曲线下尾音力度明显高于首音
+        first_main = next(n for n in notes if n.start_time == 0.0 and n.pitch == parse_pitch("E3"))
+        last_main = next(n for n in notes if n.start_time == 6.0 and n.pitch == parse_pitch("B3"))
+        self.assertGreater(last_main.velocity, first_main.velocity)
+
+    def test_flagship_octane_yeat_example_compiles_cleanly(self) -> None:
+        spec = load_beat_spec(ROOT / "knowledge/examples/synth_trap_octane_yeat.json")
+        compiled = compile_beat(spec)
+        self.assertEqual(compiled.bpm, 134.0)
+        self.assertEqual(int(compiled.total_beats // 4), 28)
+        self.assertEqual(len(compiled.tracks), 8)
+        self.assertTrue(all(t.clips for t in compiled.tracks))
 
 
 if __name__ == "__main__":
