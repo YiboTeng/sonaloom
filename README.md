@@ -18,9 +18,11 @@ sonaloom/
 ├─ schemas/                         # BeatSpec 与资产索引 JSON Schema
 ├─ src/sonaloom/                    # 确定性核心引擎 (Python 3.10+)
 │  ├─ spec/                         # BeatSpec 数据契约与 Schema 强校验
-│  ├─ music/                        # 乐理、Voicing、微律动、808 滑音、过渡手势算子
+│  ├─ music/                        # 乐理、Voicing、微律动、808 滑音、过渡手势算子与体检器
+│  ├─ audio/                        # 离线音频魔法（反向吸入 Riser / 半速 / 倒放重排 / Lo-Fi）
+│  ├─ cocreate/                     # 人机交互逐层选样共创（audition / lock / expand）
 │  ├─ audio_flip/                   # 源分离、BPM 校准、MIDI 清洗与重音骨架提取
-│  ├─ bridge/                       # DawBackend 抽象层 + AbletonMcpAdapter（直连外部驱动）
+│  ├─ bridge/                       # DawBackend 抽象层 + AbletonMcpAdapter + 原生合成器预设
 │  └─ verify/                       # 音频健康体检与 mix-analyzer 闭环适配器
 ├─ m4l_devices/                     # Max for Live 内录回听设备 (.amxd)
 ├─ scripts/                         # 环境探测、资产基频标定与测试脚本
@@ -50,7 +52,12 @@ uvx --default-index https://pypi.tuna.tsinghua.edu.cn/simple \
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog scan --probe-macros
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog list --category bass
 
-# 离线解析 catalog:// 语义引用并编译 BeatSpec（支持 --only-track 单轨重渲）
+# 【首选推荐】人机交互逐层选样共创（Scene 1/2/3 盲听对比 -> 锁定 -> 一键展开 40 小节完整编排）
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli audition work/round1_chords.json --fresh
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli lock A
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli expand --out work/expanded_beat.json --render
+
+# 【备选快捷】离线解析 catalog:// 语义引用并一次性编译/渲染完整 BeatSpec（支持 --only-track 单轨重渲）
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli render knowledge/examples/synth_trap_don_yeat.json --dry-run
 
 # 原地热更新混音/插件旋钮 & 伴奏体检（WAV 频谱相位 / 在线电平快查）
@@ -67,10 +74,11 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
 
 ## 路线图与进度
 
-详细迭代记录与核心决策见：[docs/PROGRESS.md](docs/PROGRESS.md)。
+详细迭代记录与核心决策见：[docs/项目开发进度与核心决策.md](docs/项目开发进度与核心决策.md)。
 
 - [x] **迭代一**：通用 JSON `BeatSpec` 契约 + 曲风无关细粒度原子算子 + `SL_` 轨道安全清理 + 4 大曲风 Playbook（Synth Trap / Dark Trap / Memphis / Drill）+ `compose-beat-from-brief` Skill
 - [x] **迭代二**：本机 Live 11 / VST3 / 用户 `.adg` 与采样扫描 + YIN 808 基频标定 + `catalog://` 语义资产层 + `curate-sound-assets` Skill
 - [x] **迭代三**：伴奏基础混音路由（高通低切 + Return 发送）+ 轻量伴奏体检器（WAV + 在线电平 + 可选导出快捷键）+ 原地热更新 `tweak` / `--only-track` 单轨重渲 + `refine-ableton-session` Skill
 - [ ] **迭代四**：Suno / 参考音频智能 Flip 重铸入口集成
-- [ ] **迭代五**：标杆金曲深度拆解调研 + 和弦声部连接/旋律动机/单轨效果链专项提升
+- [x] **迭代五**：标杆金曲深度拆解调研 + 和弦/旋律/FX 算子升级 + 离线音频魔法 + Live 11 原生 4 大合成器代码捏音色（12 套预设）+ 作曲体检器与工业编排矩阵
+- [x] **迭代六**：Co-Create 人机交互逐层选样共创模式（首选推荐 `co-create-beat`，保留一次性直出 `compose-beat-from-brief` 作为备选）

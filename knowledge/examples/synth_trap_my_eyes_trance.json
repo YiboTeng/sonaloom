@@ -1,0 +1,474 @@
+{
+  "schema_version": "1.0",
+  "title": "SL_MY_EYES_Trance_CSharp_Minor",
+  "genre": "synth_trap_lofi_trance",
+  "bpm": 122.0,
+  "key_root": "C#",
+  "scale": "minor",
+  "swing": 0.04,
+  "mode": "vocal_ready_beat",
+  "tracks": [
+    {
+      "id": "lofi_cocoon",
+      "name": "SL_Act1_LoFi_Cocoon",
+      "instrument_uri": "generated://audio",
+      "volume_db": 1.5,
+      "panning": 0.0,
+      "highpass_hz": 160.0,
+      "lowpass_hz": 1750.0,
+      "audio_gen": {
+        "kind": "lofi_chords",
+        "source_pattern": "chords_core",
+        "lowpass_hz": 1900.0,
+        "reverb_wet": 0.48
+      },
+      "effects": [
+        {
+          "uri": "catalog://fx/retro_fi_stereo",
+          "preset": "my_eyes_lofi_cocoon"
+        },
+        {
+          "uri": "catalog://fx/valhalla_shimmer",
+          "preset": "shimmer_ethereal_cloud",
+          "params": {
+            "wetDry": 0.22
+          }
+        }
+      ]
+    },
+    {
+      "id": "rev_chop",
+      "name": "SL_Tex_ReverseChop",
+      "instrument_uri": "generated://audio",
+      "volume_db": 0.5,
+      "panning": 0.0,
+      "highpass_hz": 220.0,
+      "sends": {
+        "0": 0.26
+      },
+      "audio_gen": {
+        "kind": "reverse_chop_chords",
+        "source_pattern": "chords_core",
+        "chop_beats": 4.0,
+        "lowpass_hz": 4400.0,
+        "reverb_wet": 0.44
+      },
+      "effects": [
+        {
+          "uri": "catalog://fx/one_knob_pumper_stereo",
+          "preset": "pumper_quarter_bounce",
+          "params": {
+            "Pump": 0.42
+          }
+        },
+        {
+          "uri": "catalog://fx/valhalla_shimmer",
+          "preset": "shimmer_ethereal_cloud",
+          "params": {
+            "wetDry": 0.34
+          }
+        }
+      ]
+    },
+    {
+      "id": "halftime_dark",
+      "name": "SL_Tex_HalfTime",
+      "instrument_uri": "generated://audio",
+      "volume_db": 0.0,
+      "panning": 0.0,
+      "highpass_hz": 190.0,
+      "lowpass_hz": 2400.0,
+      "sends": {
+        "0": 0.20
+      },
+      "audio_gen": {
+        "kind": "halftime_chords",
+        "source_pattern": "chords_core",
+        "lowpass_hz": 2600.0,
+        "reverb_wet": 0.36
+      },
+      "effects": [
+        {
+          "uri": "catalog://fx/abbey_road_j37_tape_stereo",
+          "preset": "j37_tape_warmth"
+        }
+      ]
+    },
+    {
+      "id": "reverse_riser",
+      "name": "SL_FX_Reverse_Swell",
+      "instrument_uri": "generated://audio",
+      "volume_db": 2.0,
+      "panning": 0.0,
+      "highpass_hz": 240.0,
+      "audio_gen": {
+        "kind": "reverse_swell",
+        "bars": 2,
+        "chord": "C#m9",
+        "pump_beats": 0.5
+      },
+      "effects": [
+        {
+          "uri": "catalog://fx/valhalla_supermassive",
+          "preset": "supermassive_space_wash",
+          "params": {
+            "Mix": 0.24
+          }
+        }
+      ]
+    },
+    {
+      "id": "hero_bell",
+      "name": "SL_Hero_Bell_Motif",
+      "instrument_uri": "catalog://keys/bellatine",
+      "volume_db": -6.5,
+      "panning": 0.04,
+      "highpass_hz": 260.0,
+      "sends": {
+        "0": 0.24
+      },
+      "effects": [
+        {
+          "uri": "catalog://fx/abbey_road_j37_tape_stereo",
+          "preset": "j37_tape_warmth"
+        },
+        {
+          "uri": "catalog://fx/valhalla_delay",
+          "preset": "octane_delay_space",
+          "params": {
+            "Mix": 0.26
+          }
+        },
+        {
+          "uri": "catalog://fx/valhalla_shimmer",
+          "preset": "shimmer_ethereal_cloud",
+          "params": {
+            "wetDry": 0.20
+          }
+        }
+      ]
+    },
+    {
+      "id": "drums",
+      "name": "SL_Drums_Trap",
+      "instrument_uri": "catalog://drums/808_core_kit",
+      "volume_db": -3.5,
+      "panning": 0.0,
+      "effects": [
+        {
+          "uri": "catalog://fx/drum_buss",
+          "preset": "trap_drum_punch"
+        }
+      ]
+    },
+    {
+      "id": "bass808",
+      "name": "SL_808_MonoSub",
+      "instrument_uri": "catalog://bass/hip_hop_sub_bass",
+      "volume_db": -4.0,
+      "panning": 0.0,
+      "effects": [
+        {
+          "uri": "catalog://fx/black_box_analog_design_hg_2_ms",
+          "preset": "tube_harmonic_grit"
+        }
+      ]
+    }
+  ],
+  "patterns": {
+    "chords_core": {
+      "kind": "chords",
+      "bars": 4,
+      "events": [
+        { "start": 0.0, "symbol": "C#m9", "duration": 4.0, "velocity": 82 },
+        { "start": 4.0, "symbol": "Amaj7/C#", "duration": 4.0, "velocity": 80 },
+        { "start": 8.0, "symbol": "F#m9", "duration": 4.0, "velocity": 78 },
+        { "start": 12.0, "symbol": "G#m7/C#", "duration": 4.0, "velocity": 80 }
+      ],
+      "modifiers": {
+        "base_octave": 3,
+        "voicing": "open_wide",
+        "smooth_voice_leading": true,
+        "strum_beats": 0.02
+      }
+    },
+    "trig_4bar": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": 60, "start": 0.0, "duration": 15.9, "velocity": 112 }
+      ],
+      "modifiers": { "snap_to_scale": false }
+    },
+    "trig_2bar_riser": {
+      "kind": "melodic",
+      "bars": 2,
+      "notes": [
+        { "pitch": 60, "start": 0.0, "duration": 7.95, "velocity": 118 }
+      ],
+      "modifiers": { "snap_to_scale": false }
+    },
+    "bell_intro_whisper": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "G#4", "start": 0.0, "duration": 0.85, "velocity": 68 },
+        { "pitch": "A4", "start": 0.75, "duration": 0.6, "velocity": 64, "grace_from": "G#4" },
+        { "pitch": "G#4", "start": 2.75, "duration": 1.0, "velocity": 66 },
+        { "pitch": "E5", "start": 6.5, "duration": 1.2, "velocity": 72 },
+        { "pitch": "G#4", "start": 8.0, "duration": 0.85, "velocity": 68 },
+        { "pitch": "A4", "start": 8.75, "duration": 0.6, "velocity": 64 },
+        { "pitch": "A4", "start": 14.75, "duration": 1.1, "velocity": 70 }
+      ],
+      "modifiers": {
+        "octave_range": [4, 5],
+        "velocity_contour": "crescendo"
+      }
+    },
+    "bell_hook_8bar": {
+      "kind": "melodic",
+      "bars": 8,
+      "notes": [
+        { "pitch": "G#4", "start": 0.0, "duration": 0.55, "velocity": 94 },
+        { "pitch": "A4", "start": 0.75, "duration": 0.45, "velocity": 90, "grace_from": "G#4" },
+        { "pitch": "G#4", "start": 1.5, "duration": 0.75, "velocity": 92 },
+        { "pitch": "E5", "start": 2.75, "duration": 0.9, "velocity": 100 },
+
+        { "pitch": "G#4", "start": 4.0, "duration": 0.55, "velocity": 90 },
+        { "pitch": "A4", "start": 4.75, "duration": 0.5, "velocity": 86 },
+        { "pitch": "F#4", "start": 6.5, "duration": 0.9, "velocity": 88 },
+
+        { "pitch": "G#4", "start": 8.0, "duration": 0.55, "velocity": 94 },
+        { "pitch": "A4", "start": 8.75, "duration": 0.45, "velocity": 90, "grace_from": "G#4" },
+        { "pitch": "G#4", "start": 9.5, "duration": 0.75, "velocity": 92 },
+        { "pitch": "D#5", "start": 10.75, "duration": 0.85, "velocity": 98 },
+
+        { "pitch": "A4", "start": 12.75, "duration": 0.65, "velocity": 92 },
+        { "pitch": "G#4", "start": 14.5, "duration": 1.2, "velocity": 94 },
+
+        { "pitch": "G#4", "start": 16.0, "duration": 0.55, "velocity": 98 },
+        { "pitch": "A4", "start": 16.75, "duration": 0.45, "velocity": 94, "grace_from": "G#4" },
+        { "pitch": "G#4", "start": 17.5, "duration": 0.6, "velocity": 96 },
+        { "pitch": "E5", "start": 18.75, "duration": 0.85, "velocity": 104 },
+        { "pitch": "F#5", "start": 19.5, "duration": 0.45, "velocity": 92 },
+
+        { "pitch": "G#4", "start": 20.0, "duration": 0.55, "velocity": 92 },
+        { "pitch": "A4", "start": 20.75, "duration": 0.5, "velocity": 88 },
+        { "pitch": "B4", "start": 22.5, "duration": 0.95, "velocity": 94 },
+
+        { "pitch": "G#4", "start": 24.0, "duration": 0.55, "velocity": 96 },
+        { "pitch": "A4", "start": 24.75, "duration": 0.45, "velocity": 92, "grace_from": "G#4" },
+        { "pitch": "E5", "start": 26.75, "duration": 0.85, "velocity": 104 },
+        { "pitch": "D#5", "start": 28.5, "duration": 0.7, "velocity": 98 },
+        { "pitch": "A4", "start": 30.25, "duration": 1.25, "velocity": 96 }
+      ],
+      "modifiers": {
+        "octave_range": [4, 5],
+        "velocity_contour": "phrase_arch"
+      }
+    },
+    "bell_verse_sparse": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "G#4", "start": 0.0, "duration": 0.65, "velocity": 76 },
+        { "pitch": "A4", "start": 0.75, "duration": 0.55, "velocity": 72 },
+        { "pitch": "G#4", "start": 6.5, "duration": 0.85, "velocity": 74 },
+        { "pitch": "G#4", "start": 8.0, "duration": 0.65, "velocity": 76 },
+        { "pitch": "A4", "start": 14.75, "duration": 0.95, "velocity": 78 }
+      ],
+      "modifiers": { "octave_range": [4, 5] }
+    },
+    "drums_tension_tick": {
+      "kind": "drums",
+      "bars": 2,
+      "hits": {
+        "closed_hat": [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5],
+        "rim": [2.0, 5.5]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 6.5, "count": 6, "step": 0.125, "velocity_start": 48, "velocity_end": 104 }
+      ],
+      "modifiers": { "velocity_humanize": 0.06, "dropout_last_beats": 0.5 }
+    },
+    "drums_hook_8bar": {
+      "kind": "drums",
+      "bars": 8,
+      "hits": {
+        "kick": [
+          0.0, 1.5, 2.75, 4.0, 6.5, 8.0, 9.5, 10.75, 12.0, 14.25,
+          16.0, 17.5, 18.75, 20.0, 22.25, 24.0, 25.5, 26.75, 28.0, 30.0
+        ],
+        "clap": [2.0, 6.0, 10.0, 14.0, 18.0, 22.0, 26.0, 30.0],
+        "snare": [5.75, 13.75, 21.75, 27.75],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0,
+          16.0, 16.5, 17.0, 17.5, 18.0, 18.5, 19.0, 19.5,
+          20.0, 20.5, 21.0, 21.5, 22.0, 22.5, 23.0,
+          24.0, 24.5, 25.0, 25.5, 26.0, 26.5, 27.0, 27.5,
+          28.0, 28.5, 29.0, 29.5, 30.0, 30.5
+        ],
+        "open_hat": [1.5, 9.5, 17.5, 21.5, 25.5],
+        "rim": [3.5, 11.5, 19.5, 27.5]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 7.5, "count": 4, "step": 0.125, "velocity_start": 54, "velocity_end": 92 },
+        { "drum": "closed_hat", "start": 23.25, "count": 6, "step": 0.125, "velocity_start": 50, "velocity_end": 98 },
+        { "drum": "closed_hat", "start": 30.75, "count": 4, "step": 0.125, "velocity_start": 58, "velocity_end": 102 }
+      ],
+      "modifiers": { "velocity_humanize": 0.08, "dropout_last_beats": 0.75 }
+    },
+    "drums_verse_a": {
+      "kind": "drums",
+      "bars": 4,
+      "hits": {
+        "kick": [0.0, 2.75, 4.0, 8.0, 10.75, 12.0],
+        "clap": [2.0, 6.0, 10.0, 14.0],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5, 15.0
+        ]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 15.25, "count": 4, "step": 0.125, "velocity_start": 52, "velocity_end": 88 }
+      ],
+      "modifiers": { "velocity_humanize": 0.08 }
+    },
+    "drums_verse_b": {
+      "kind": "drums",
+      "bars": 4,
+      "hits": {
+        "kick": [0.0, 2.75, 4.0, 6.5, 8.0, 10.75, 12.0],
+        "clap": [2.0, 6.0, 10.0, 14.0],
+        "closed_hat": [
+          0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5,
+          4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5,
+          8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5,
+          12.0, 12.5, 13.0, 13.5, 14.0, 14.5
+        ],
+        "open_hat": [1.5, 9.5],
+        "rim": [3.5, 7.5, 11.5]
+      },
+      "rolls": [
+        { "drum": "closed_hat", "start": 14.25, "count": 4, "step": 0.125, "velocity_start": 56, "velocity_end": 94 }
+      ],
+      "modifiers": { "velocity_humanize": 0.08, "dropout_last_beats": 1.0 }
+    },
+    "bass_hook_8bar": {
+      "kind": "melodic",
+      "bars": 8,
+      "notes": [
+        { "pitch": "C#1", "start": 0.0, "duration": 1.35, "velocity": 114 },
+        { "pitch": "C#1", "start": 1.5, "duration": 1.15, "velocity": 106 },
+        { "pitch": "C#1", "start": 2.75, "duration": 1.15, "velocity": 110 },
+        { "pitch": "A1", "start": 4.0, "duration": 2.35, "velocity": 112 },
+        { "pitch": "G#1", "start": 6.5, "duration": 1.35, "velocity": 106 },
+        { "pitch": "F#1", "start": 8.0, "duration": 2.6, "velocity": 112 },
+        { "pitch": "A1", "start": 10.75, "duration": 1.15, "velocity": 108 },
+        { "pitch": "G#1", "start": 12.0, "duration": 2.1, "velocity": 110, "glide": true },
+        { "pitch": "C#2", "start": 14.25, "duration": 1.4, "velocity": 106 },
+
+        { "pitch": "C#1", "start": 16.0, "duration": 1.35, "velocity": 114 },
+        { "pitch": "C#1", "start": 17.5, "duration": 1.15, "velocity": 108 },
+        { "pitch": "E1", "start": 18.75, "duration": 1.15, "velocity": 110 },
+        { "pitch": "A1", "start": 20.0, "duration": 2.1, "velocity": 112 },
+        { "pitch": "G#1", "start": 22.25, "duration": 1.6, "velocity": 108 },
+        { "pitch": "F#1", "start": 24.0, "duration": 2.6, "velocity": 112 },
+        { "pitch": "A1", "start": 26.75, "duration": 1.15, "velocity": 108 },
+        { "pitch": "G#1", "start": 28.0, "duration": 1.85, "velocity": 110, "glide": true },
+        { "pitch": "C#2", "start": 30.0, "duration": 1.15, "velocity": 108 }
+      ],
+      "modifiers": { "octave_range": [1, 2], "glide_overlap_beats": 0.08, "dropout_last_beats": 0.75 }
+    },
+    "bass_verse_a": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#1", "start": 0.0, "duration": 2.6, "velocity": 108 },
+        { "pitch": "A1", "start": 4.0, "duration": 3.5, "velocity": 106 },
+        { "pitch": "F#1", "start": 8.0, "duration": 2.6, "velocity": 108 },
+        { "pitch": "G#1", "start": 12.0, "duration": 3.2, "velocity": 104 }
+      ],
+      "modifiers": { "octave_range": [1, 2] }
+    },
+    "bass_verse_b": {
+      "kind": "melodic",
+      "bars": 4,
+      "notes": [
+        { "pitch": "C#1", "start": 0.0, "duration": 2.6, "velocity": 110 },
+        { "pitch": "A1", "start": 4.0, "duration": 2.3, "velocity": 108 },
+        { "pitch": "G#1", "start": 6.5, "duration": 1.35, "velocity": 104 },
+        { "pitch": "F#1", "start": 8.0, "duration": 2.6, "velocity": 108 },
+        { "pitch": "G#1", "start": 12.0, "duration": 2.8, "velocity": 106 }
+      ],
+      "modifiers": { "octave_range": [1, 2], "dropout_last_beats": 1.0 }
+    }
+  },
+  "arrangement": [
+    {
+      "name": "Act1_LoFi_Cocoon_A",
+      "bars": 4,
+      "clips": {
+        "lofi_cocoon": "trig_4bar"
+      }
+    },
+    {
+      "name": "Act1_LoFi_Cocoon_B",
+      "bars": 4,
+      "clips": {
+        "lofi_cocoon": "trig_4bar",
+        "hero_bell": "bell_intro_whisper"
+      }
+    },
+    {
+      "name": "Transition_Vacuum_Swell",
+      "bars": 2,
+      "clips": {
+        "drums": "drums_tension_tick",
+        "reverse_riser": "trig_2bar_riser"
+      }
+    },
+    {
+      "name": "Act2_Hook_Explosion",
+      "bars": 8,
+      "clips": {
+        "drums": "drums_hook_8bar",
+        "bass808": "bass_hook_8bar",
+        "hero_bell": "bell_hook_8bar",
+        "rev_chop": "trig_4bar"
+      }
+    },
+    {
+      "name": "Verse_PartA_Dry",
+      "bars": 4,
+      "clips": {
+        "drums": "drums_verse_a",
+        "bass808": "bass_verse_a",
+        "hero_bell": "bell_verse_sparse"
+      }
+    },
+    {
+      "name": "Verse_PartB_HalfTime",
+      "bars": 4,
+      "clips": {
+        "drums": "drums_verse_b",
+        "bass808": "bass_verse_b",
+        "hero_bell": "bell_verse_sparse",
+        "halftime_dark": "trig_4bar"
+      }
+    },
+    {
+      "name": "Outro_Trance_Shimmer",
+      "bars": 4,
+      "clips": {
+        "rev_chop": "trig_4bar",
+        "lofi_cocoon": "trig_4bar"
+      }
+    }
+  ]
+}

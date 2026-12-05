@@ -12,6 +12,7 @@ from sonaloom.catalog.pitch import detect_sample_pitch
 
 # 本机 Live 11 工厂库与效果器目录映射：(browser_path, category, source)
 LIVE_FACTORY_PATHS: tuple[tuple[str, str, str], ...] = (
+    ("instruments", "synth", "live_factory"),
     ("drums", "drums", "live_factory"),
     ("sounds/Bass", "bass", "live_factory"),
     ("sounds/Synth Keys", "keys", "live_factory"),
@@ -102,14 +103,22 @@ CURATED_ASSET_IDS = frozenset(
         "lead/basic_sine_drive_lead",
         "lead/synthetic_flute",
         "lead/air_flute_magnus",
+        # Live 11 原生可代码直控捏音色合成器（全参数开放）
+        "synth/drift",
+        "synth/wavetable",
+        "synth/analog",
+        "synth/operator",
         # 第三方重型音源（建议封装 .adg 后使用）
         "synth/serum",
         "synth/omnisphere",
         "synth/keyscape",
-        # 核心效果器（原生 + 第三方 VST3）
+        # 核心效果器（原生 + 第三方 VST3，优先收录实测 100% 暴露参数的前卫创意 FX）
         "fx/drum_buss",
         "fx/saturator",
         "fx/chorus_ensemble",
+        "fx/auto_pan",
+        "fx/redux",
+        "fx/beat_repeat",
         "fx/eq_eight",
         "fx/auto_filter",
         "fx/glue_compressor",
@@ -118,9 +127,17 @@ CURATED_ASSET_IDS = frozenset(
         "fx/ott",
         "fx/valhalla_vintage_verb",
         "fx/valhalla_delay",
+        "fx/valhalla_shimmer",
         "fx/valhalla_room",
         "fx/valhalla_plate",
         "fx/valhalla_supermassive",
+        "fx/one_knob_pumper_stereo",
+        "fx/retro_fi_stereo",
+        "fx/abbey_road_j37_tape_stereo",
+        "fx/black_box_analog_design_hg_2_ms",
+        "fx/sausage_fattener",
+        "fx/endless_smile",
+        "fx/submerge",
         "fx/pro_q_4",
         "fx/pro_q_3",
         "fx/saturn_2",

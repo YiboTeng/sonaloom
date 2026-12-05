@@ -10,6 +10,7 @@ import sys
 from typing import Sequence
 
 from sonaloom import __version__
+from sonaloom.audio import prepare_generated_audio_assets
 from sonaloom.bridge import AbletonMcpAdapter, render_beat_to_daw, tweak_track_in_place
 from sonaloom.catalog import (
     DEFAULT_CATALOG_PATH,
@@ -21,8 +22,17 @@ from sonaloom.catalog import (
     save_catalog,
     scan_live_catalog,
 )
-from sonaloom.music import compile_beat
-from sonaloom.spec import load_beat_spec
+from sonaloom.cocreate import (
+    CoCreateSession,
+    DEFAULT_SESSION_PATH,
+    audition_round_in_daw,
+    expand_session_to_beat_spec,
+    load_session,
+    lock_audition_choice,
+    save_session,
+)
+from sonaloom.music import compile_beat, lint_composition
+from sonaloom.spec import load_beat_spec, parse_beat_spec
 from sonaloom.verify import analyze_beat_wav, audit_live_meters, trigger_live_export_dialog
 
 
@@ -121,6 +131,36 @@ def build_parser() -> argparse.ArgumentParser:
     cal_p = catalog_sub.add_parser("calibrate", help="使用 YIN 算法检测单个 808/单音采样基频")
     cal_p.add_argument("audio_path")
 
+    # 5. audition：人机交互共创（首选推荐模式）—— 向 Session View Scene 1/2/3 推送 A/B/C 备选小样
+    aud_p = subparsers.add_parser("audition", help="人机共创：将当前轮次的 A/B/C 备选小样按 Scene 1/2/3 对齐推入 Live 11")
+    aud_p.add_argument("round_path", help="本轮 A/B/C 备选小样 JSON 文件路径")
+    aud_p.add_argument("--session", default=str(DEFAULT_SESSION_PATH), help="共创会话状态 JSON 路径")
+    aud_p.add_argument("--fresh", action="store_true", help="开启全新共创会话，清理旧歌 SL_ 轨道")
+    aud_p.add_argument("--catalog", default=str(DEFAULT_CATALOG_PATH), help="资产索引 JSON 路径")
+    aud_p.add_argument("--host", default="127.0.0.1")
+    aud_p.add_argument("--port", type=int, default=9877)
+    aud_p.add_argument("--dry-run", action="store_true", help="仅离线校验并写入会话，不连接 Live 11")
+
+    # 6. lock：锁定用户选中的 A/B/C 方案，清理 SL_Aud_ 临时试听轨并正式落轨
+    lock_p = subparsers.add_parser("lock", help="人机共创：锁定选中的 A/B/C 备选方案并清理临时试听轨")
+    lock_p.add_argument("choice", help="选中项（A / B / C）")
+    lock_p.add_argument("--session", default=str(DEFAULT_SESSION_PATH), help="共创会话状态 JSON 路径")
+    lock_p.add_argument("--catalog", default=str(DEFAULT_CATALOG_PATH), help="资产索引 JSON 路径")
+    lock_p.add_argument("--host", default="127.0.0.1")
+    lock_p.add_argument("--port", type=int, default=9877)
+    lock_p.add_argument("--dry-run", action="store_true", help="仅离线锁定会话，不连接 Live 11")
+
+    # 7. expand：将用户锁定的核心 Loop 按工业级减法矩阵一键展开为 40 小节完整 BeatSpec（并可选直接渲染）
+    exp_p = subparsers.add_parser("expand", help="人机共创：将已锁定黄金 Loop 一键展开为 40 小节完整工业编排")
+    exp_p.add_argument("--session", default=str(DEFAULT_SESSION_PATH), help="共创会话状态 JSON 路径")
+    exp_p.add_argument("--out", default="work/expanded_beat.json", help="展开后的 BeatSpec JSON 输出路径")
+    exp_p.add_argument("--catalog", default=str(DEFAULT_CATALOG_PATH), help="资产索引 JSON 路径")
+    exp_p.add_argument("--render", action="store_true", help="展开后立即渲染整曲至 Live 11 Arrangement")
+    exp_p.add_argument("--keep-existing", action="store_true", help="渲染时保留已有 SL_ 轨道")
+    exp_p.add_argument("--play", action="store_true", help="渲染后自动开始播放")
+    exp_p.add_argument("--host", default="127.0.0.1")
+    exp_p.add_argument("--port", type=int, default=9877)
+
     return parser
 
 
@@ -170,6 +210,87 @@ def _handle_catalog(args: argparse.Namespace) -> int:
     return 1
 
 
+def _handle_cocreate(args: argparse.Namespace) -> int:
+    session_path = Path(args.session)
+
+    if args.command == "audition":
+        raw_round = json.loads(Path(args.round_path).read_text(encoding="utf-8"))
+        if args.fresh or not session_path.exists():
+            meta = raw_round.get("session", raw_round)
+            session = CoCreateSession(
+                title=meta["title"],
+                genre=meta["genre"],
+                bpm=float(meta["bpm"]),
+                key_root=meta["key_root"],
+                scale=meta["scale"],
+                swing=float(meta.get("swing", 0.03)),
+                loop_bars=int(meta.get("loop_bars", 4)),
+                mode=meta.get("mode", "vocal_ready_beat"),
+            )
+        else:
+            session = load_session(session_path)
+
+        daw = None if args.dry_run else AbletonMcpAdapter(host=args.host, port=args.port)
+        result = audition_round_in_daw(
+            session,
+            raw_round,
+            daw=daw,
+            catalog_path=args.catalog,
+            clear_all_managed=args.fresh,
+        )
+        save_session(session, session_path)
+        result["session_path"] = str(session_path)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "lock":
+        session = load_session(session_path)
+        daw = None if args.dry_run else AbletonMcpAdapter(host=args.host, port=args.port)
+        result = lock_audition_choice(session, args.choice, daw=daw, catalog_path=args.catalog)
+        save_session(session, session_path)
+        result["session_path"] = str(session_path)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "expand":
+        session = load_session(session_path)
+        expanded_dict = expand_session_to_beat_spec(session)
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(expanded_dict, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        spec = parse_beat_spec(expanded_dict)
+        catalog_path = Path(args.catalog)
+        if catalog_path.exists():
+            spec = resolve_beat_spec_assets(spec, load_catalog(catalog_path))
+        compiled = compile_beat(spec)
+        lint_issues = lint_composition(spec, compiled)
+
+        payload: dict[str, object] = {
+            "session_path": str(session_path),
+            "out_path": str(out_path),
+            "title": compiled.title,
+            "bpm": compiled.bpm,
+            "total_bars": int(compiled.total_beats // 4),
+            "track_count": len(compiled.tracks),
+            "composition_lint": [asdict(i) for i in lint_issues],
+        }
+        if args.render:
+            daw = AbletonMcpAdapter(host=args.host, port=args.port)
+            spec = prepare_generated_audio_assets(spec, daw)
+            compiled = compile_beat(spec)
+            payload["render_result"] = render_beat_to_daw(
+                compiled,
+                daw,
+                replace_managed=not args.keep_existing,
+                auto_play=args.play,
+            )
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    return 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -180,13 +301,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             "version": __version__,
             "target_daw": "Ableton Live 11 Suite (macOS)",
             "python": sys.version.split()[0],
-            "status": "iteration_5_ready",
+            "status": "iteration_6_ready",
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "catalog":
         return _handle_catalog(args)
+
+    if args.command in {"audition", "lock", "expand"}:
+        return _handle_cocreate(args)
 
     if args.command == "tweak":
         daw = AbletonMcpAdapter(host=args.host, port=args.port)
@@ -225,19 +349,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         catalog_path = Path(args.catalog)
         if catalog_path.exists():
             spec = resolve_beat_spec_assets(spec, load_catalog(catalog_path))
-        compiled = compile_beat(spec)
         if args.dry_run:
+            compiled = compile_beat(spec)
+            lint_issues = lint_composition(spec, compiled)
             summary = {
                 "title": compiled.title,
                 "genre": compiled.genre,
                 "bpm": compiled.bpm,
                 "total_bars": int(compiled.total_beats // 4),
                 "only_track_ids": args.only_track or None,
+                "composition_lint": [asdict(i) for i in lint_issues],
                 "tracks": [
                     {
                         "id": t.spec.id,
                         "name": t.spec.name,
                         "instrument_uri": t.spec.instrument_uri,
+                        "instrument_preset": t.spec.instrument_preset,
+                        "audio_gen": t.spec.audio_gen.kind if t.spec.audio_gen else None,
                         "highpass_hz": t.spec.highpass_hz,
                         "lowpass_hz": t.spec.lowpass_hz,
                         "sends": t.spec.sends,
@@ -252,6 +380,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         daw = AbletonMcpAdapter(host=args.host, port=args.port)
+        spec = prepare_generated_audio_assets(spec, daw)
+        compiled = compile_beat(spec)
         result = render_beat_to_daw(
             compiled,
             daw,

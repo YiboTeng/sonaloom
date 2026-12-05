@@ -25,10 +25,22 @@
           "io": "catalog://drums/808_core_kit -> 本机实测真实 DAW URI"
         },
         {
+          "stage": "2c. 离线音频魔法生成与 Simpler 映射",
+          "file": "src/sonaloom/audio/transforms.py",
+          "symbol": "prepare_generated_audio_assets",
+          "io": "audio_gen (reverse_swell / reverse_chop_chords / halftime_chords / lofi_chords) -> User Library 24-bit WAV -> Live 11 Simpler URI"
+        },
+        {
           "stage": "3. 整曲编译与槽位去重",
           "file": "src/sonaloom/music/compiler.py",
           "symbol": "compile_beat",
           "io": "BeatSpec -> 按段落矩阵调用细粒度原子算子 -> CompiledBeat"
+        },
+        {
+          "stage": "3d. MIDI 作曲合理性体检拦截",
+          "file": "src/sonaloom/music/linter.py",
+          "symbol": "lint_composition",
+          "io": "BeatSpec + CompiledBeat -> 拦截多轨同旋律撞车、留白不足、音区打架与 8 小节零微变"
         },
         {
           "stage": "3a. 和弦平滑声部连接、斜杠低音、脉冲与琶音算子",
@@ -49,10 +61,10 @@
           "io": "MelodicPattern -> 调式吸附 + 音区保护 + Legato 滑音 + 倚音/叠层/呼吸力度曲线"
         },
         {
-          "stage": "4. DAW 工程渲染编排（含双高低通与语义 FX 预设）",
+          "stage": "4. DAW 工程渲染编排（含原生合成器直控、双高低通与语义 FX 预设）",
           "file": "src/sonaloom/bridge/renderer.py",
           "symbol": "render_beat_to_daw",
-          "io": "清理旧 SL_ 轨道 -> 建轨、载音源、挂高通/低通、套语义 FX 预设、写 Clip、铺时间线"
+          "io": "清理旧 SL_ 轨道 -> 建轨、载原生合成器并调设备 0 旋钮、挂高通/低通、套语义 FX 预设、写 Clip、铺时间线"
         },
         {
           "stage": "5. 托管轨道安全清理（仅删 SL_）",
@@ -175,6 +187,44 @@
           "file": "src/sonaloom/bridge/renderer.py",
           "symbol": "tweak_track_in_place",
           "io": "按轨道名原地调整 volume_db / pan / sends / 插件旋钮，不删轨不中断播放"
+        }
+      ]
+    },
+    {
+      "id": "cocreate_interactive_workflow",
+      "name": "首选推荐链路：人机交互逐层选样共创（audition -> lock -> expand）",
+      "summary": "先确认风格方向，再按和弦骨架、耦合鼓+808、主角旋律逐层推送 A/B/C 三版 4–8 小节备选至 Live 11 Session View 的 Scene 1/2/3 行一键盲听，锁定黄金 Loop 后按工业减法矩阵一键展开为 40 小节完整伴奏。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli audition work/round1_chords.json --fresh",
+      "steps": [
+        {
+          "stage": "1. CLI 共创命令分发",
+          "file": "src/sonaloom/cli.py",
+          "symbol": "_handle_cocreate",
+          "io": "audition / lock / expand 参数 -> 读写 CoCreateSession 并调度共创工作流"
+        },
+        {
+          "stage": "2. 会话状态持久化",
+          "file": "src/sonaloom/cocreate/session.py",
+          "symbol": "save_session",
+          "io": "CoCreateSession（跨轮次已锁定角色 + 当前活跃试听轮次）<-> work/cocreate_session.json"
+        },
+        {
+          "stage": "3. Scene 1/2/3 对齐推送 A/B/C 备选小样",
+          "file": "src/sonaloom/cocreate/workflow.py",
+          "symbol": "audition_round_in_daw",
+          "io": "自动同步已锁定轨至 Scene 0/1/2，并按 tracks 或 slots 模式写入 SL_Aud_ 临时试听轨"
+        },
+        {
+          "stage": "4. 锁定中选方案并清理临时试听轨",
+          "file": "src/sonaloom/cocreate/workflow.py",
+          "symbol": "lock_audition_choice",
+          "io": "删除全部 SL_Aud_ 临时轨，将胜出方案转为正式 SL_ 轨并覆盖 Scene 0/1/2"
+        },
+        {
+          "stage": "5. 黄金 Loop 一键展开 40 小节工业编排",
+          "file": "src/sonaloom/cocreate/workflow.py",
+          "symbol": "expand_session_to_beat_spec",
+          "io": "自动派生 Hook Crash、Verse A/B 减法鼓与 808、reverse_swell 过渡轨 -> 40 小节标准 BeatSpec"
         }
       ]
     }

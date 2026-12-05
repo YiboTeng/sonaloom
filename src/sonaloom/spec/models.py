@@ -16,18 +16,35 @@ class EffectSpec:
 
 
 @dataclass(frozen=True)
+class AudioGenSpec:
+    """离线音频生成声明：支持 reverse_swell / reverse_chop_chords / halftime_chords / lofi_chords。"""
+
+    kind: str
+    bars: int = 2
+    chord: str | None = None
+    source_pattern: str | None = None
+    chop_beats: float = 4.0
+    lowpass_hz: float = 2800.0
+    reverb_wet: float = 0.42
+    pump_beats: float = 0.0
+
+
+@dataclass(frozen=True)
 class TrackSpec:
-    """单条轨道的标识、命名（须以 SL_ 开头）、音源、效果链、高低通滤波与混音发送参数。"""
+    """单条轨道的标识、命名（须以 SL_ 开头）、音源/手捏合成器参数、效果链、高低通滤波与混音发送参数。"""
 
     id: str
     name: str
     instrument_uri: str
+    instrument_preset: str | None = None
+    instrument_params: dict[str, float] = field(default_factory=dict)
     effects: tuple[EffectSpec, ...] = ()
     volume_db: float = -6.0
     panning: float = 0.0
     highpass_hz: float | None = None
     lowpass_hz: float | None = None
     sends: dict[int, float] = field(default_factory=dict)
+    audio_gen: AudioGenSpec | None = None
 
 
 @dataclass(frozen=True)

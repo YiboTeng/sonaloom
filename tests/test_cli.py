@@ -23,7 +23,7 @@ class TestCli(unittest.TestCase):
         data = json.loads(buf.getvalue())
         self.assertEqual(data["project"], "sonaloom")
         self.assertEqual(data["version"], __version__)
-        self.assertEqual(data["status"], "iteration_5_ready")
+        self.assertEqual(data["status"], "iteration_6_ready")
 
     def test_render_dry_run_for_synth_trap_and_drill_specs(self) -> None:
         catalog_path = ROOT / "knowledge/catalog/sound-catalog.json"

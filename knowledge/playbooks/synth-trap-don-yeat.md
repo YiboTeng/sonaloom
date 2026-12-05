@@ -1,7 +1,7 @@
 # 曲风 Playbook 2.0：现代合成器 Trap（Don Toliver *OCTANE* / Yeat / 广泛合成器 Trap）
 
 > **核心听感**：极窄、极狠的纯单声道超低频底盘（Sub 占全曲能量 57%–67%），对抗极宽、失谐、带太空迷幻或工业未来感的立体声合成器星海；中低频 `150–400 Hz` 极其干净（< 10%），靠**强节奏断奏 Riff + 剧烈段落反差（Beat Switch / 滤波骤降）**立住商业级高级感。  
-> **数据来源**：基于 [synth-trap-octane-yeat-study.md](../../docs/research/synth-trap-octane-yeat-study.md)（实测 `Don Toliver - ATM` / `Call Back` + `Yeat - COMË N GO` + *OCTANE* / *2093* / *ASTROWORLD* / *A Great Chaos* 制作人拆解）。
+> **数据来源**：基于 [现代合成器Trap深度调研报告.md](../../docs/research/现代合成器Trap深度调研报告.md)（实测 `Don Toliver - ATM` / `Call Back` + `Yeat - COMË N GO` + *OCTANE* / *2093* / *ASTROWORLD* / *A Great Chaos* 制作人拆解）。
 
 ---
 
@@ -27,12 +27,17 @@
    - 宽 Pad 层负责长音铺底（`voicing: "open_wide"` 或 `"upper_pad"`，配合平滑声部连接）；
    - Synth Keys / Pluck 层用**切分脉冲或分解音型**（如 *Call Back* 开场闪烁和弦），制造向前推进的弹性。
 
-### 旋律写作规则
-1. **先立节奏与留白，再填音高**：2 小节一个强节奏断奏 Motif（含清晰休止留白），第 4 小节只改尾音制造呼应（A → A' → A → B），**严禁连续八分/十六分音阶上下爬楼梯**。
-2. **半音摩擦 + 大跳张力**：优先用 `1 ↔ b2`（Phrygian）、`5 ↔ b6`（小调张力）或五度/八度跳跃（如 *ATM* 机械弹跳单音 Riff），少用平均级进。
-3. **声部分工对话**：
-   - **主 Riff 轨（窄而靠前）**：单音/强节奏 Synth Lead 或 Plucked Synth，承担抓耳记忆点；
-   - **宽和声垫（宽而靠后）**：大失谐 Pad / Dreamy Keys，挂合唱与长混响，在 Hook 打开、在 Verse 撤出。
+### 旋律写作规则（耳虫 5 铁律）
+1. **蔡加尼克未完成闭环**：2–4 小节核心 Motif 结尾刻意悬停在 `5`、`b6`、`b2` 等未解决音上（或抢拍切入下小节），制造“永远听不完”的循环上瘾感。
+2. **先立切分与留白，再填音高**：80% 音符落在 3–4 个紧邻窄音高（含至少 35%–45% 休止空白），重音错开正拍与 808 推拉错位，第 4 小节只改尾音（A → A' → A → B），**严禁音阶上下爬楼梯**。
+3. **半音摩擦 + 单次特征大跳**：核心围绕 `1 ↔ b2`（Phrygian）或 `5 ↔ b6`（自然小调）做半音拉扯，再在第 3/4 拍甩出 1 次五度/八度大跳钉住记忆点。
+4. **声部错峰分工**：主 Riff 轨（窄、靠前、短促切分）与宽和声垫（宽、靠后、慢动，Pad 动时 Lead 歇）严格错开。
+
+### 前卫创意 FX 语义预设（本机 Live 11 实测开箱即用）
+- **Lo-Fi 暗暖磁带茧房（*MY EYES* Part 1 范式）**：`catalog://fx/retro_fi_stereo`（`preset: "my_eyes_lofi_cocoon"`）或 `catalog://fx/abbey_road_j37_tape_stereo`（`preset: "j37_tape_warmth"`）
+- **太空八度发光星海（*9AM in Calabasas* / *Trance* 尾奏）**：`catalog://fx/valhalla_shimmer`（`preset: "shimmer_ethereal_cloud"`）或 `catalog://fx/valhalla_supermassive`（`preset: "supermassive_space_wash"`）
+- **节奏泵吸 / 1/16 门控切割**：`catalog://fx/one_knob_pumper_stereo`（`preset: "pumper_quarter_bounce"`）、`catalog://fx/auto_pan`（`preset: "trance_gate_16th"`，0° 相位颤音）
+- **电子管谐波染色 / 复古降采样颗粒**：`catalog://fx/black_box_analog_design_hg_2_ms`（`preset: "tube_harmonic_grit"`）、`catalog://fx/redux`（`preset: "lofi_bitcrush_grit"`）
 
 ---
 

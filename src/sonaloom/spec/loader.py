@@ -8,6 +8,7 @@ from typing import Any
 
 from sonaloom.spec.models import (
     ArrangementSection,
+    AudioGenSpec,
     BeatSpec,
     ChordEvent,
     ChordPattern,
@@ -102,6 +103,21 @@ def _parse_pattern(raw: dict[str, Any]) -> PatternSpec:
     raise ValueError(f"Unsupported pattern kind: {kind}")
 
 
+def _parse_audio_gen(raw: dict[str, Any] | None) -> AudioGenSpec | None:
+    if not raw:
+        return None
+    return AudioGenSpec(
+        kind=raw["kind"],
+        bars=int(raw.get("bars", 2)),
+        chord=raw.get("chord"),
+        source_pattern=raw.get("source_pattern"),
+        chop_beats=float(raw.get("chop_beats", 4.0)),
+        lowpass_hz=float(raw.get("lowpass_hz", 2800.0)),
+        reverb_wet=float(raw.get("reverb_wet", 0.42)),
+        pump_beats=float(raw.get("pump_beats", 0.0)),
+    )
+
+
 def parse_beat_spec(data: dict[str, Any]) -> BeatSpec:
     """将 JSON 字典解析为强类型 BeatSpec 对象。"""
     tracks = tuple(
@@ -109,6 +125,8 @@ def parse_beat_spec(data: dict[str, Any]) -> BeatSpec:
             id=t["id"],
             name=t["name"],
             instrument_uri=t["instrument_uri"],
+            instrument_preset=t.get("instrument_preset"),
+            instrument_params={k: float(v) for k, v in t.get("instrument_params", {}).items()},
             effects=tuple(
                 EffectSpec(
                     uri=fx["uri"],
@@ -122,6 +140,7 @@ def parse_beat_spec(data: dict[str, Any]) -> BeatSpec:
             highpass_hz=float(t["highpass_hz"]) if t.get("highpass_hz") is not None else None,
             lowpass_hz=float(t["lowpass_hz"]) if t.get("lowpass_hz") is not None else None,
             sends={int(k): float(v) for k, v in t.get("sends", {}).items()},
+            audio_gen=_parse_audio_gen(t.get("audio_gen")),
         )
         for t in data["tracks"]
     )

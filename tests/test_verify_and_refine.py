@@ -261,6 +261,28 @@ class TestVerifyAndRefine(unittest.TestCase):
         self.assertEqual(track_out["effects"][0]["params"]["Filter Type"], 1.0)
         self.assertEqual(track_out["effects"][1]["params"]["Filter Type"], 0.0)
 
+    def test_creative_fx_presets_complete_and_curated(self) -> None:
+        expected_presets = {
+            "808_warm_clip",
+            "808_yeat_grit",
+            "trap_drum_punch",
+            "wide_synth_halo",
+            "octane_delay_space",
+            "dark_tape_verb",
+            "my_eyes_lofi_cocoon",
+            "j37_tape_warmth",
+            "shimmer_ethereal_cloud",
+            "supermassive_space_wash",
+            "pumper_quarter_bounce",
+            "trance_gate_16th",
+            "tube_harmonic_grit",
+            "lofi_bitcrush_grit",
+        }
+        self.assertTrue(expected_presets.issubset(FX_PRESETS.keys()))
+        # Auto Pan 门控预设必须把 Phase 锁死 0.0（纯振幅颤音/门控而非左右摇摆）
+        self.assertEqual(FX_PRESETS["trance_gate_16th"]["Phase"], 0.0)
+        self.assertEqual(FX_PRESETS["shimmer_ethereal_cloud"]["shift"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

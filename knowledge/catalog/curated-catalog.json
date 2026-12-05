@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "daw": "Ableton Live 11 Suite",
-  "asset_count": 57,
+  "asset_count": 72,
   "assets": {
     "bass/808_drifter": {
       "id": "bass/808_drifter",
@@ -186,6 +186,21 @@
       "pitch": null,
       "macros": []
     },
+    "fx/abbey_road_j37_tape_stereo": {
+      "id": "fx/abbey_road_j37_tape_stereo",
+      "name": "Abbey Road J37 Tape Stereo",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Waves:Abbey%20Road%20J37%20Tape%20Stereo",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "waves"
+      ],
+      "path": "plugins/VST3/Waves/Abbey Road J37 Tape Stereo",
+      "pitch": null,
+      "macros": []
+    },
     "fx/auto_filter": {
       "id": "fx/auto_filter",
       "name": "Auto Filter",
@@ -197,6 +212,47 @@
         "filter"
       ],
       "path": "audio_effects/EQ & Filters/Auto Filter",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/auto_pan": {
+      "id": "fx/auto_pan",
+      "name": "Auto Pan",
+      "category": "fx",
+      "uri": "query:AudioFx#Pitch%20&%20Modulation:Auto%20Pan",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Pitch & Modulation/Auto Pan",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/beat_repeat": {
+      "id": "fx/beat_repeat",
+      "name": "Beat Repeat",
+      "category": "fx",
+      "uri": "query:AudioFx#Delay%20&%20Loop:Beat%20Repeat",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Delay & Loop/Beat Repeat",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/black_box_analog_design_hg_2_ms": {
+      "id": "fx/black_box_analog_design_hg_2_ms",
+      "name": "Black Box Analog Design HG-2MS",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Plugin%20Alliance:Black%20Box%20Analog%20Design%20HG-2MS",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "plugin_alliance"
+      ],
+      "path": "plugins/VST3/Plugin Alliance/Black Box Analog Design HG-2MS",
       "pitch": null,
       "macros": []
     },
@@ -242,6 +298,21 @@
       "pitch": null,
       "macros": []
     },
+    "fx/endless_smile": {
+      "id": "fx/endless_smile",
+      "name": "Endless Smile",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Dada%20Life:Endless%20Smile",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "dada_life"
+      ],
+      "path": "plugins/VST3/Dada Life/Endless Smile",
+      "pitch": null,
+      "macros": []
+    },
     "fx/eq_eight": {
       "id": "fx/eq_eight",
       "name": "EQ Eight",
@@ -281,6 +352,21 @@
         "limiter"
       ],
       "path": "audio_effects/Dynamics/Limiter",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/one_knob_pumper_stereo": {
+      "id": "fx/one_knob_pumper_stereo",
+      "name": "OneKnob Pumper Stereo",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Waves:OneKnob%20Pumper%20Stereo",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "waves"
+      ],
+      "path": "plugins/VST3/Waves/OneKnob Pumper Stereo",
       "pitch": null,
       "macros": []
     },
@@ -360,6 +446,34 @@
       "pitch": null,
       "macros": []
     },
+    "fx/redux": {
+      "id": "fx/redux",
+      "name": "Redux",
+      "category": "fx",
+      "uri": "query:AudioFx#Drive%20&%20Color:Redux",
+      "source": "live_factory",
+      "tags": [
+        "fx"
+      ],
+      "path": "audio_effects/Drive & Color/Redux",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/retro_fi_stereo": {
+      "id": "fx/retro_fi_stereo",
+      "name": "Retro Fi Stereo",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Waves:Retro%20Fi%20Stereo",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "waves"
+      ],
+      "path": "plugins/VST3/Waves/Retro Fi Stereo",
+      "pitch": null,
+      "macros": []
+    },
     "fx/saturator": {
       "id": "fx/saturator",
       "name": "Saturator",
@@ -386,6 +500,37 @@
         "fab_filter"
       ],
       "path": "plugins/VST3/FabFilter/Saturn 2",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/sausage_fattener": {
+      "id": "fx/sausage_fattener",
+      "name": "SausageFattener",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Dada%20Life:SausageFattener",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "dada_life"
+      ],
+      "path": "plugins/VST3/Dada Life/SausageFattener",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/submerge": {
+      "id": "fx/submerge",
+      "name": "Submerge",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Slate%20Digital:Submerge",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "slate_digital",
+        "sub"
+      ],
+      "path": "plugins/VST3/Slate Digital/Submerge",
       "pitch": null,
       "macros": []
     },
@@ -432,6 +577,21 @@
         "valhalla_dsp_llc"
       ],
       "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaRoom",
+      "pitch": null,
+      "macros": []
+    },
+    "fx/valhalla_shimmer": {
+      "id": "fx/valhalla_shimmer",
+      "name": "ValhallaShimmer",
+      "category": "fx",
+      "uri": "query:Plugins#VST3:Valhalla%20DSP,%20LLC:ValhallaShimmer",
+      "source": "vst3",
+      "tags": [
+        "fx",
+        "vst3",
+        "valhalla_dsp_llc"
+      ],
+      "path": "plugins/VST3/Valhalla DSP, LLC/ValhallaShimmer",
       "pitch": null,
       "macros": []
     },
@@ -772,6 +932,36 @@
       "pitch": null,
       "macros": []
     },
+    "synth/analog": {
+      "id": "synth/analog",
+      "name": "Analog",
+      "category": "synth",
+      "uri": "query:Synths#Analog",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "analog"
+      ],
+      "path": "instruments/Analog",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/drift": {
+      "id": "synth/drift",
+      "name": "Drift",
+      "category": "synth",
+      "uri": "query:Synths#Drift",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "drift"
+      ],
+      "path": "instruments/Drift",
+      "pitch": null,
+      "macros": []
+    },
     "synth/keyscape": {
       "id": "synth/keyscape",
       "name": "Keyscape",
@@ -802,6 +992,21 @@
       "pitch": null,
       "macros": []
     },
+    "synth/operator": {
+      "id": "synth/operator",
+      "name": "Operator",
+      "category": "synth",
+      "uri": "query:Synths#Operator",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "operator"
+      ],
+      "path": "instruments/Operator",
+      "pitch": null,
+      "macros": []
+    },
     "synth/serum": {
       "id": "synth/serum",
       "name": "Serum",
@@ -814,6 +1019,21 @@
         "xfer_records"
       ],
       "path": "plugins/VST3/Xfer Records/Serum",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/wavetable": {
+      "id": "synth/wavetable",
+      "name": "Wavetable",
+      "category": "synth",
+      "uri": "query:Synths#Wavetable",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "wavetable"
+      ],
+      "path": "instruments/Wavetable",
       "pitch": null,
       "macros": []
     }

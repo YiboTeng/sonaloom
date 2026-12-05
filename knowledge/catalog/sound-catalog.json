@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "daw": "Ableton Live 11 Suite",
-  "asset_count": 1872,
+  "asset_count": 1876,
   "assets": {
     "bass/808_drifter": {
       "id": "bass/808_drifter",
@@ -26519,6 +26519,36 @@
       "pitch": null,
       "macros": []
     },
+    "synth/analog": {
+      "id": "synth/analog",
+      "name": "Analog",
+      "category": "synth",
+      "uri": "query:Synths#Analog",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "analog"
+      ],
+      "path": "instruments/Analog",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/drift": {
+      "id": "synth/drift",
+      "name": "Drift",
+      "category": "synth",
+      "uri": "query:Synths#Drift",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "drift"
+      ],
+      "path": "instruments/Drift",
+      "pitch": null,
+      "macros": []
+    },
     "synth/keyscape": {
       "id": "synth/keyscape",
       "name": "Keyscape",
@@ -26564,6 +26594,21 @@
       "pitch": null,
       "macros": []
     },
+    "synth/operator": {
+      "id": "synth/operator",
+      "name": "Operator",
+      "category": "synth",
+      "uri": "query:Synths#Operator",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "operator"
+      ],
+      "path": "instruments/Operator",
+      "pitch": null,
+      "macros": []
+    },
     "synth/serum": {
       "id": "synth/serum",
       "name": "Serum",
@@ -26606,6 +26651,21 @@
         "fab_filter"
       ],
       "path": "plugins/VST3/FabFilter/Twin 3",
+      "pitch": null,
+      "macros": []
+    },
+    "synth/wavetable": {
+      "id": "synth/wavetable",
+      "name": "Wavetable",
+      "category": "synth",
+      "uri": "query:Synths#Wavetable",
+      "source": "live_factory",
+      "tags": [
+        "synth",
+        "native",
+        "wavetable"
+      ],
+      "path": "instruments/Wavetable",
       "pitch": null,
       "macros": []
     }

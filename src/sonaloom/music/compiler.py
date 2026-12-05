@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sonaloom.bridge.models import MidiNote
 from sonaloom.music.chords import compile_chord_pattern
@@ -65,13 +65,15 @@ class CompiledBeat:
     locators: tuple[LocatorMarker, ...]
 
 
-def _compile_pattern(pattern: PatternSpec, spec: BeatSpec) -> list[MidiNote]:
+def _compile_pattern(pattern: PatternSpec, spec: BeatSpec, *, is_audio_trigger: bool = False) -> list[MidiNote]:
     if isinstance(pattern, DrumPattern):
         return compile_drum_pattern(pattern, default_swing=spec.swing)
     if isinstance(pattern, ChordPattern):
         return compile_chord_pattern(pattern)
     if isinstance(pattern, MelodicPattern):
-        return compile_melodic_pattern(pattern, key_root=spec.key_root, scale=spec.scale)
+        # audio_gen 轨道使用 Simpler 触发 C3(60) 原始音高，必须关闭调式吸附防止自动移调走音
+        target = replace(pattern, snap_to_scale=False) if is_audio_trigger else pattern
+        return compile_melodic_pattern(target, key_root=spec.key_root, scale=spec.scale)
     raise ValueError(f"Unsupported pattern type: {type(pattern)}")
 
 
@@ -100,7 +102,7 @@ def compile_beat(spec: BeatSpec) -> CompiledBeat:
             pattern = spec.patterns[pattern_id]
             if pattern_id not in slot_by_pattern:
                 slot_index = len(clips)
-                notes = _compile_pattern(pattern, spec)
+                notes = _compile_pattern(pattern, spec, is_audio_trigger=track.audio_gen is not None)
                 clips.append(
                     CompiledClip(
                         slot_index=slot_index,

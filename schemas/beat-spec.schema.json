@@ -31,6 +31,11 @@
           "id": { "type": "string", "minLength": 1 },
           "name": { "type": "string", "pattern": "^SL_" },
           "instrument_uri": { "type": "string", "minLength": 1 },
+          "instrument_preset": { "type": ["string", "null"] },
+          "instrument_params": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          },
           "effects": {
             "type": "array",
             "items": {
@@ -53,6 +58,23 @@
           "sends": {
             "type": "object",
             "additionalProperties": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+          },
+          "audio_gen": {
+            "type": ["object", "null"],
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["reverse_swell", "reverse_chop_chords", "halftime_chords", "lofi_chords"]
+              },
+              "bars": { "type": "integer", "minimum": 1, "maximum": 16 },
+              "chord": { "type": ["string", "null"] },
+              "source_pattern": { "type": ["string", "null"] },
+              "chop_beats": { "type": "number", "minimum": 0.5, "maximum": 16.0 },
+              "lowpass_hz": { "type": "number", "minimum": 200.0, "maximum": 18000.0 },
+              "reverb_wet": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+              "pump_beats": { "type": "number", "minimum": 0.0, "maximum": 4.0 }
+            }
           }
         }
       }

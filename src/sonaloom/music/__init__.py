@@ -10,6 +10,7 @@ from sonaloom.music.compiler import (
     compile_beat,
 )
 from sonaloom.music.drums import DRUM_PADS, compile_drum_pattern
+from sonaloom.music.linter import CompositionLintIssue, lint_composition
 from sonaloom.music.melodic import compile_melodic_pattern
 from sonaloom.music.theory import (
     clamp_octave_range,
@@ -23,6 +24,7 @@ __all__ = [
     "CompiledBeat",
     "CompiledClip",
     "CompiledTrack",
+    "CompositionLintIssue",
     "DRUM_PADS",
     "LocatorMarker",
     "apply_dropout",
@@ -31,6 +33,7 @@ __all__ = [
     "compile_chord_pattern",
     "compile_drum_pattern",
     "compile_melodic_pattern",
+    "lint_composition",
     "parse_pitch",
     "snap_pitch_to_scale",
     "voice_chord",

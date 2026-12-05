@@ -108,7 +108,11 @@ class AbletonMcpAdapter:
 
     def delete_tracks_by_prefix(self, prefix: str = "SL_") -> list[str]:
         """仅删除名称以指定前缀（默认 SL_）开头的托管轨道，绝不触碰用户自有轨道。"""
-        targets = [t for t in self.list_tracks() if t.name.startswith(prefix)]
+        all_tracks = self.list_tracks()
+        targets = [t for t in all_tracks if t.name.startswith(prefix)]
+        # Ableton Live 禁止将工程删成 0 轨，若全为托管轨则先建 1 条默认空轨占位
+        if targets and len(targets) == len(all_tracks):
+            self.create_midi_track(name="1-MIDI")
         deleted: list[str] = []
         # 从高索引向低索引倒序删除，防止轨道索引前移导致错位
         for track in reversed(targets):

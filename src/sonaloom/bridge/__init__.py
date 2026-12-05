@@ -19,6 +19,7 @@ from sonaloom.bridge.renderer import (
     resolve_effect_params,
     tweak_track_in_place,
 )
+from sonaloom.bridge.synth_presets import SYNTH_PRESETS, resolve_instrument_params
 
 __all__ = [
     "AbletonMcpAdapter",
@@ -31,10 +32,12 @@ __all__ = [
     "FX_PRESETS",
     "MANAGED_TRACK_PREFIX",
     "MidiNote",
+    "SYNTH_PRESETS",
     "SessionInfo",
     "TrackSummary",
     "hz_to_auto_filter_freq",
     "render_beat_to_daw",
     "resolve_effect_params",
+    "resolve_instrument_params",
     "tweak_track_in_place",
 ]

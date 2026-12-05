@@ -3,6 +3,7 @@
 from sonaloom.spec.loader import load_beat_spec, parse_beat_spec
 from sonaloom.spec.models import (
     ArrangementSection,
+    AudioGenSpec,
     BeatSpec,
     ChordEvent,
     ChordPattern,
@@ -17,6 +18,7 @@ from sonaloom.spec.models import (
 
 __all__ = [
     "ArrangementSection",
+    "AudioGenSpec",
     "BeatSpec",
     "ChordEvent",
     "ChordPattern",

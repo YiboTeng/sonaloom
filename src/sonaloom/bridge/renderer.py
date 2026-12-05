@@ -6,6 +6,7 @@ import math
 from typing import Any, Sequence
 
 from sonaloom.bridge.backend import DawBackend
+from sonaloom.bridge.synth_presets import resolve_instrument_params
 from sonaloom.music.compiler import CompiledBeat
 from sonaloom.spec.models import EffectSpec
 
@@ -63,6 +64,88 @@ FX_PRESETS: dict[str, dict[str, float]] = {
         "Decay": 0.42,
         "LowCut": 0.44,
         "HighCut": 0.52,
+    },
+    # MY EYES Part 1 式 Lo-Fi 暗暖磁带茧房（Waves Retro Fi Stereo：柔和低通 + 磁带微颤 + 极轻底噪）
+    "my_eyes_lofi_cocoon": {
+        "Device Mix": 0.42,
+        "Tone": 0.38,
+        "Squash": 0.35,
+        "Wow A": 0.32,
+        "Wobble A": 0.22,
+        "Noise Level": 0.12,
+        "LP": 0.58,
+        "HP": 0.14,
+        "Space Mix": 0.18,
+    },
+    # 模拟磁带暖化与轻微音高漂移（Abbey Road J37 Tape Stereo：7.5 ips 温暖饱和 + 微量 Wow/Flutter）
+    "j37_tape_warmth": {
+        "Speed": 0.0,
+        "Saturation": 0.35,
+        "Bias": 0.35,
+        "WOW Depth": 0.22,
+        "Flutter Depth": 0.18,
+        "Noise Level": 0.0,
+    },
+    # 9AM in Calabasas / Trance 尾奏式太空八度闪烁星海（ValhallaShimmer +12st 发光云团）
+    "shimmer_ethereal_cloud": {
+        "wetDry": 0.34,
+        "shift": 1.0,
+        "feedback": 0.48,
+        "diffusion": 0.90,
+        "size": 0.62,
+        "lowCut": 0.42,
+        "highCut": 0.58,
+        "modDepth": 0.35,
+        "colorMode": 1.0,
+    },
+    # 巨型宇宙氛围长尾空间（ValhallaSupermassive 适合 Intro/Outro 悬浮合成器）
+    "supermassive_space_wash": {
+        "Mix": 0.32,
+        "Feedback": 0.46,
+        "Density": 0.65,
+        "Width": 1.0,
+        "LowCut": 0.42,
+        "HighCut": 0.55,
+        "ModDepth": 0.35,
+    },
+    # 节拍同步四分音符泵吸呼吸（Waves OneKnob Pumper Stereo：一压一弹侧链律动感）
+    "pumper_quarter_bounce": {
+        "Pump": 0.48,
+        "Offset": 0.5,
+        "Rate": 0.3333,
+    },
+    # 节奏切割门控 / 高速音量颤音（Live Auto Pan Phase=0°：把静态长 Pad 切成 1/16 电子脉冲）
+    "trance_gate_16th": {
+        "LFO Type": 1.0,
+        "Sync Rate": 4.0,
+        "Phase": 0.0,
+        "Amount": 0.72,
+        "Waveform": 0.0,
+        "Shape": 0.85,
+    },
+    # 旗舰双电子管谐波染色（Black Box HG-2MS：Pentode+Triode+微空气感，替代超 128 参的 Saturn 2）
+    "tube_harmonic_grit": {
+        "Saturation In 1": 1.0,
+        "Saturation In 2": 1.0,
+        "Saturation 1": 0.55,
+        "Saturation 2": 0.55,
+        "Pentode 1": 0.58,
+        "Pentode 2": 0.58,
+        "Triode 1": 0.56,
+        "Triode 2": 0.56,
+        "Air In 1": 1.0,
+        "Air In 2": 1.0,
+        "Air 1": 0.32,
+        "Air 2": 0.32,
+    },
+    # 前卫 Lo-Fi 降采样数字颗粒（Live Redux：12-bit 复古粗糙质感 + 后级滤镜防刺耳）
+    "lofi_bitcrush_grit": {
+        "Sample Rate": 0.62,
+        "Bit Depth": 12.0,
+        "Jitter": 0.15,
+        "Post-Filter On": 1.0,
+        "Post-Filter": 0.68,
+        "Dry/Wet": 0.45,
     },
 }
 
@@ -183,6 +266,10 @@ def render_beat_to_daw(
         track_index = daw.create_midi_track(name=track_name)
         daw.load_browser_item(track_index, spec.instrument_uri)
 
+        # 设备 0（音源本体）直控：支持原生合成器 Drift/Wavetable/Analog/Operator 捏音色与预设覆写
+        inst_overrides = resolve_instrument_params(spec)
+        applied_inst = _apply_named_params(daw, track_index, 0, inst_overrides) if inst_overrides else {}
+
         fx_summary: list[dict[str, Any]] = []
         next_device_index = 1
 
@@ -244,6 +331,8 @@ def render_beat_to_daw(
                 "track_index": track_index,
                 "clips": len(compiled_track.clips),
                 "notes": total_notes,
+                "instrument_preset": spec.instrument_preset,
+                "instrument_params": applied_inst,
                 "highpass_hz": spec.highpass_hz,
                 "lowpass_hz": spec.lowpass_hz,
                 "sends": spec.sends,
