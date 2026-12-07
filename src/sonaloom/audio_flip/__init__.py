@@ -1,1 +1,43 @@
-"""音频 Flip 管线：源分离、BPM 校准与 MIDI 清洗模块。"""
+"""Entry B 音频智能重铸与 MIDI 工程化模块（Suno / Lyria / 任意 AI 音频 -> Live 11 可控分轨工程）。"""
+
+from sonaloom.audio_flip.analyzer import (
+    DEFAULT_FLIP_CACHE_DIR,
+    FlipAnalysis,
+    analyze_audio_for_flip,
+    detect_bpm_and_downbeat,
+    detect_key_and_bar_roots,
+    find_golden_loop_windows,
+    separate_stems_demucs,
+)
+from sonaloom.audio_flip.rebuilder import (
+    FlippedAssets,
+    build_music_model_prompts,
+    clean_transcribed_note_events,
+    export_aligned_flip_wavs,
+    transcribe_wav_to_clean_midi,
+)
+from sonaloom.audio_flip.workflow import (
+    build_chassis_patterns,
+    build_flip_cocreate_round,
+    build_flipped_beat_spec,
+    flip_audio_files,
+)
+
+__all__ = [
+    "DEFAULT_FLIP_CACHE_DIR",
+    "FlipAnalysis",
+    "FlippedAssets",
+    "analyze_audio_for_flip",
+    "build_chassis_patterns",
+    "build_flip_cocreate_round",
+    "build_flipped_beat_spec",
+    "build_music_model_prompts",
+    "clean_transcribed_note_events",
+    "detect_bpm_and_downbeat",
+    "detect_key_and_bar_roots",
+    "export_aligned_flip_wavs",
+    "find_golden_loop_windows",
+    "flip_audio_files",
+    "separate_stems_demucs",
+    "transcribe_wav_to_clean_midi",
+]

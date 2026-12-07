@@ -215,6 +215,12 @@
           "io": "自动同步已锁定轨至 Scene 0/1/2，并按 tracks 或 slots 模式写入 SL_Aud_ 临时试听轨"
         },
         {
+          "stage": "3b. 实时输出表头闭环自动定标（Auto Gain-Staging）",
+          "file": "src/sonaloom/cocreate/leveler.py",
+          "symbol": "auto_level_cocreate_session",
+          "io": "短时触发各 Scene 读取真实 output_meter_level -> 按角色感知响度阶梯闭环收敛推子（免疫插件隐藏增益）"
+        },
+        {
           "stage": "4. 锁定中选方案并清理临时试听轨",
           "file": "src/sonaloom/cocreate/workflow.py",
           "symbol": "lock_audition_choice",
@@ -225,6 +231,58 @@
           "file": "src/sonaloom/cocreate/workflow.py",
           "symbol": "expand_session_to_beat_spec",
           "io": "自动派生 Hook Crash、Verse A/B 减法鼓与 808、reverse_swell 过渡轨 -> 40 小节标准 BeatSpec"
+        }
+      ]
+    },
+    {
+      "id": "motif_vault_instantiation",
+      "name": "商业复调动机基因库（Motif Vault）移调与变奏链路",
+      "summary": "基于 Demucs + Basic Pitch 对 8 首商业金曲纯净乐器干声的真谱解剖，将八度/五度复调 Top-Line 动机一键移调至目标小调、生成二段变奏并输出可直接渲染的 BeatSpec 乐段。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli motif instantiate callback_octave_sweep_riff --key F# --bars 8",
+      "steps": [
+        {
+          "stage": "1. 读取商业复调动机基因库",
+          "file": "src/sonaloom/motif/vault.py",
+          "symbol": "load_motif_vault",
+          "io": "knowledge/motifs/dark_synth_trap_motifs.json -> 6 套键位无关复调动机骨架"
+        },
+        {
+          "stage": "2. 按角色/曲风筛选候选动机",
+          "file": "src/sonaloom/motif/vault.py",
+          "symbol": "list_motifs",
+          "io": "tag / role 过滤 -> 候选商业动机元数据与推荐合成器"
+        },
+        {
+          "stage": "3. 目标小调移调、二段变奏与复调实例化",
+          "file": "src/sonaloom/motif/vault.py",
+          "symbol": "instantiate_motif",
+          "io": "key_root / scale / bars / variation -> 带八度/五度双音的 BeatSpec melodic 乐段"
+        }
+      ]
+    },
+    {
+      "id": "entry_b_audio_flip",
+      "name": "入口 B：Suno / Lyria 音乐模型音频重铸与 MIDI 工程化链路",
+      "summary": "接收用户喂入的 Suno/Lyria 音频，经 htdemucs 剥离纯净旋律干声、精准测 BPM/调性/逐小节根音、Basic Pitch 清洗分轨为和声+主旋律 MIDI 并派生 Verse 暗化/半速切片，最终打包为 40 小节完整工程或 Co-Create Scene 1/2/3 试听。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip /path/to/suno.mp3 --bars 8 --mode hybrid --render",
+      "steps": [
+        {
+          "stage": "1. AI 源分离与乐理测绘",
+          "file": "src/sonaloom/audio_flip/analyzer.py",
+          "symbol": "analyze_audio_for_flip",
+          "io": "输入 mp3/wav -> htdemucs 剥离 other/bass -> 精确 BPM、首拍偏移、调性、逐小节根音与黄金循环窗"
+        },
+        {
+          "stage": "2. 对网格切片与双轨 MIDI 清洗",
+          "file": "src/sonaloom/audio_flip/rebuilder.py",
+          "symbol": "export_aligned_flip_wavs",
+          "io": "纯净 other 干声 -> User Library Hook/Verse 双 WAV + Basic Pitch 清洗分轨 MIDI（和声底 + 高声部）"
+        },
+        {
+          "stage": "3. 商业底盘重铸与 40 小节打包",
+          "file": "src/sonaloom/audio_flip/workflow.py",
+          "symbol": "flip_audio_files",
+          "io": "按逐小节真实根音生成硬鼓+808 -> 40 小节 BeatSpec（hybrid / midi_only）或 Co-Create 三选一轮次"
         }
       ]
     }

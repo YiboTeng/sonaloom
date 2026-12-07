@@ -148,6 +148,12 @@ class AbletonMcpAdapter:
         data = self._call("get_track_info", {"track_index": track_index})
         return float(data.get("output_meter_level", 0.0))
 
+    def get_track_volume_db(self, track_index: int) -> float:
+        """读取指定轨道混音台推子的当前 dB 值。"""
+        vol = self._call("get_mixer_state", {"track_index": track_index}).get("volume", {})
+        db = vol.get("db")
+        return float(db) if db is not None else -60.0
+
     def get_master_meter_level(self) -> float:
         """读取 Master 总线当前的实时输出电平（0.0 ~ 1.0+）。"""
         data = self._call("get_session_info")
@@ -313,3 +319,9 @@ class AbletonMcpAdapter:
 
     def stop_playback(self) -> None:
         self._call("stop_playback")
+
+    def fire_clip(self, track_index: int, clip_index: int) -> dict[str, Any]:
+        return self._call("fire_clip", {"track_index": track_index, "clip_index": clip_index})
+
+    def stop_all_clips(self) -> None:
+        self._call("stop_all_clips")

@@ -77,7 +77,8 @@ class FakeSynthDaw:
 
 class TestNativeSynthsAndLinter(unittest.TestCase):
     def test_synth_preset_merge_and_device_0_render(self) -> None:
-        self.assertEqual(len(SYNTH_PRESETS), 12)
+        self.assertGreaterEqual(len(SYNTH_PRESETS), 13)
+        self.assertIn("operator_punchy_808_sub", SYNTH_PRESETS)
         # 确保 808 定制预设拥有饱满长延音，避免短促发瘪
         self.assertGreaterEqual(SYNTH_PRESETS["operator_custom_808_sub"]["Ae Decay"], 0.90)
         self.assertGreaterEqual(SYNTH_PRESETS["operator_custom_808_sub"]["Ae Sustain"], 0.65)

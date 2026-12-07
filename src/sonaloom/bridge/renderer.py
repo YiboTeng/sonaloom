@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 
 from sonaloom.bridge.backend import DawBackend
 from sonaloom.bridge.synth_presets import resolve_instrument_params
-from sonaloom.music.compiler import CompiledBeat
 from sonaloom.spec.models import EffectSpec
+
+if TYPE_CHECKING:
+    from sonaloom.music.compiler import CompiledBeat
 
 MANAGED_TRACK_PREFIX = "SL_"
 URI_AUTO_FILTER = "query:AudioFx#EQ%20&%20Filters:Auto%20Filter"

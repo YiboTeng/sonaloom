@@ -15,6 +15,7 @@ from sonaloom.cli import main
 from sonaloom.cocreate import (
     CoCreateSession,
     audition_round_in_daw,
+    auto_level_cocreate_session,
     expand_session_to_beat_spec,
     load_session,
     lock_audition_choice,
@@ -29,8 +30,10 @@ class FakeDawBackend:
 
     def __init__(self, initial_tracks: list[str] | None = None) -> None:
         self.tempo: float = 120.0
+        self.playing: bool = False
+        self.raw_gain_bias_db: dict[str, float] = {}
         self.tracks: list[dict[str, Any]] = [
-            {"name": name, "devices": [], "clips": {}, "mixer": {}}
+            {"name": name, "devices": [], "clips": {}, "mixer": {"volume_db": 0.0}}
             for name in (initial_tracks or ["1-MIDI"])
         ]
 
@@ -106,6 +109,26 @@ class FakeDawBackend:
     def set_track_mixer(self, track_index: int, **kwargs: Any) -> dict[str, Any]:
         self.tracks[track_index]["mixer"].update(kwargs)
         return {"ok": True}
+
+    def get_track_volume_db(self, track_index: int) -> float:
+        return float(self.tracks[track_index]["mixer"].get("volume_db", 0.0))
+
+    def get_track_meter_level(self, track_index: int) -> float:
+        tr = self.tracks[track_index]
+        vol_db = self.get_track_volume_db(track_index)
+        bias = self.raw_gain_bias_db.get(tr["name"], 0.0)
+        # 模拟 Live 对数表头曲线（0 dBFS -> 0.85, 每 1 dB ≈ 0.0217）
+        return max(0.0, min(1.0, 0.85 + (vol_db + bias) / 46.0))
+
+    def fire_clip(self, track_index: int, clip_index: int) -> dict[str, Any]:
+        self.playing = True
+        return {"fired": (track_index, clip_index)}
+
+    def stop_all_clips(self) -> None:
+        self.playing = False
+
+    def stop_playback(self) -> None:
+        self.playing = False
 
 
 def _make_round1_chords_payload() -> dict[str, Any]:
@@ -415,14 +438,16 @@ class TestCoCreateWorkflow(unittest.TestCase):
         self.assertEqual(list(daw.tracks[2]["clips"].keys()), [1])
         self.assertEqual(list(daw.tracks[3]["clips"].keys()), [2])
 
-        # Lock A -> 清理所有 SL_Aud_ 临时轨，正式落轨并铺满 Scene 0/1/2
+        # Lock A -> 清理所有 SL_Aud_ 临时轨，正式落轨并铺满 Scene 0/1/2，且安全初混自动将和弦压到 <= -13.5 dB
         lock1 = lock_audition_choice(session, "A", daw=daw, catalog_path="nonexistent.json")
         self.assertEqual(lock1["locked_stage"], "chords")
         self.assertEqual([t["name"] for t in daw.tracks], ["User_Vocal", "SL_Chords_Anchor"])
         self.assertEqual(list(daw.tracks[1]["clips"].keys()), [0, 1, 2])
+        self.assertLessEqual(daw.tracks[1]["mixer"]["volume_db"], -13.5)
+        chords_base_db = daw.tracks[1]["mixer"]["volume_db"]
 
-        # Round 2: mode="slots"（耦合 鼓+808 共用 2 条 SL_Aud_ 试听轨，已锁定和弦不动）
-        audition_round_in_daw(
+        # Round 2: mode="slots"（耦合 鼓+808 共用 2 条 SL_Aud_ 试听轨，已锁定和弦自动触发聚光灯临时压低 -3.5 dB）
+        r2_res = audition_round_in_daw(
             session,
             _make_round2_drums_808_payload(),
             daw=daw,
@@ -435,13 +460,20 @@ class TestCoCreateWorkflow(unittest.TestCase):
         )
         self.assertEqual(list(daw.tracks[2]["clips"].keys()), [0, 1, 2])
         self.assertEqual(list(daw.tracks[3]["clips"].keys()), [0, 1, 2])
+        self.assertAlmostEqual(daw.tracks[1]["mixer"]["volume_db"], chords_base_db - 3.5, places=2)
+        self.assertAlmostEqual(r2_res["spotlight_backing_mix"]["SL_Chords_Anchor"], chords_base_db - 3.5, places=2)
+        # 鼓组 <= -6.0 dB，808 <= -9.0 dB，防止总线顶爆
+        self.assertLessEqual(daw.tracks[2]["mixer"]["volume_db"], -6.0)
+        self.assertLessEqual(daw.tracks[3]["mixer"]["volume_db"], -9.0)
 
-        # Lock B -> 清理 SL_Aud_，保留正式鼓组与 808
-        lock_audition_choice(session, "B", daw=daw, catalog_path="nonexistent.json")
+        # Lock B -> 清理 SL_Aud_，保留正式鼓组与 808，且已锁定和弦自动恢复标准初混音量
+        lock2 = lock_audition_choice(session, "B", daw=daw, catalog_path="nonexistent.json")
         self.assertEqual(
             [t["name"] for t in daw.tracks],
             ["User_Vocal", "SL_Chords_Anchor", "SL_Drums_Core", "SL_808_Sub"],
         )
+        self.assertAlmostEqual(daw.tracks[1]["mixer"]["volume_db"], chords_base_db, places=2)
+        self.assertAlmostEqual(lock2["restored_mix"]["SL_Chords_Anchor"], chords_base_db, places=2)
 
         # Round 3: Lead 试听并锁定 A
         audition_round_in_daw(session, _make_round3_lead_payload(), daw=daw, catalog_path="nonexistent.json")
@@ -529,6 +561,34 @@ class TestCoCreateWorkflow(unittest.TestCase):
             exp_data = json.loads(buf3.getvalue())
             self.assertEqual(exp_data["total_bars"], 40)
             self.assertTrue(out_file.exists())
+
+    def test_closed_loop_auto_level_converges_loud_pad_and_quiet_lead(self) -> None:
+        daw = FakeDawBackend(initial_tracks=["1-MIDI"])
+        # 模拟真实痛点：Pad 挂了饱和插件暗中 +11 dB，单音 Lead 偏轻 -6 dB
+        daw.raw_gain_bias_db = {
+            "SL_Chords_Anchor": 11.0,
+            "SL_Aud_lead_Lead_Hero": -6.0,
+        }
+        session = CoCreateSession(
+            title="SL_Level_Test",
+            genre="dark_synth_trap",
+            bpm=136.0,
+            key_root="F#",
+            scale="minor",
+        )
+        audition_round_in_daw(session, _make_round1_chords_payload(), daw=daw, catalog_path="nonexistent.json")
+        lock_audition_choice(session, "A", daw=daw, catalog_path="nonexistent.json")
+        audition_round_in_daw(session, _make_round3_lead_payload(), daw=daw, catalog_path="nonexistent.json")
+
+        rep = auto_level_cocreate_session(session, daw, spotlight=True, iterations=3, sample_sec=0.0)
+        self.assertTrue(rep["calibrated"])
+        self.assertFalse(daw.playing)
+        # 收敛后：试听主角 Lead 真实表头峰值必须明显高于背景 Pad，并靠近各自目标值
+        pad_info = rep["tracks"]["SL_Chords_Anchor"]
+        lead_info = rep["tracks"]["SL_Aud_lead_Lead_Hero"]
+        self.assertAlmostEqual(pad_info["measured_peak"], 0.44, delta=0.04)
+        self.assertAlmostEqual(lead_info["measured_peak"], 0.74, delta=0.04)
+        self.assertGreater(lead_info["measured_peak"], pad_info["measured_peak"] + 0.25)
 
 
 if __name__ == "__main__":

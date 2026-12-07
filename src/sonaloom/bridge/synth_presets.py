@@ -140,24 +140,24 @@ SYNTH_PRESETS: dict[str, dict[str, float]] = {
         "Amp Sustain": 0.82,
         "Amp Release": 0.62,
     },
-    # 8. Wavetable：COME N GO / FE!N 高共振失谐锯齿 Lead
+    # 8. Wavetable：COME N GO / FE!N 暗黑失谐锯齿 Lead（取消 +12 高八度防变尖哨，居中温润带咬合感）
     "wavetable_yeat_motor_lead": {
         "Osc 1 Pos": 0.72,
         "Osc 2 On": 1.0,
-        "Osc 2 Pos": 0.95,
-        "Osc 2 Transp": 12.0,
-        "Osc 2 Detune": 0.55,
-        "Osc 2 Gain": 0.42,
+        "Osc 2 Pos": 0.85,
+        "Osc 2 Transp": 0.0,
+        "Osc 2 Detune": 0.56,
+        "Osc 2 Gain": 0.45,
         "Filter 1 Slope": 1.0,
-        "Filter 1 Freq": 0.64,
-        "Filter 1 Res": 0.34,
-        "Filter 1 Drive": 0.48,
-        "Unison Amount": 0.42,
-        "Glide": 0.22,
+        "Filter 1 Freq": 0.56,
+        "Filter 1 Res": 0.18,
+        "Filter 1 Drive": 0.36,
+        "Unison Amount": 0.44,
+        "Glide": 0.24,
         "Amp Attack": 0.02,
-        "Amp Decay": 0.36,
-        "Amp Sustain": 0.55,
-        "Amp Release": 0.22,
+        "Amp Decay": 0.38,
+        "Amp Sustain": 0.62,
+        "Amp Release": 0.28,
     },
     # 9. Wavetable：双锯齿拍频翻滚 Reese Bass（独立 Sub 托底）
     "wavetable_reese_sub": {
@@ -195,7 +195,7 @@ SYNTH_PRESETS: dict[str, dict[str, float]] = {
         "Ce Decay": 0.30,
         "Ce Sustain": 0.0,
     },
-    # 11. Operator：长延音商业重击 808 Sub（拉长 Decay=0.94 / Sustain=0.72 / Release=0.48 告别短尾巴！）
+    # 11. Operator：长延音重击 808 Sub（适合大留白暗黑/太空系长拖尾低频）
     "operator_custom_808_sub": {
         "Algorithm": 0.0,
         "Volume": 0.64,
@@ -216,6 +216,28 @@ SYNTH_PRESETS: dict[str, dict[str, float]] = {
         "Pe Init": 12.0,
         "Pe Peak": 12.0,
         "Pe Decay": 0.12,
+    },
+    # 11b. Operator：干脆渐弱短尾 808 Sub（Spinz 风格：强音头冲击 + 干净自然衰减，适合高弹跳切分律动）
+    "operator_punchy_808_sub": {
+        "Algorithm": 0.0,
+        "Volume": 0.68,
+        "Spread": 0.0,
+        "Glide On": 1.0,
+        "Glide Time": 0.16,
+        "Osc-A Wave": 0.0,
+        "Osc-A Level": 1.0,
+        "Ae Attack": 0.0,
+        "Ae Decay": 0.56,
+        "Ae Sustain": 0.14,
+        "Ae Release": 0.24,
+        "Osc-B Level": 0.28,
+        "B Coarse": 2.0,
+        "Be Decay": 0.34,
+        "Be Sustain": 0.0,
+        "Pe On": 1.0,
+        "Pe Init": 14.0,
+        "Pe Peak": 14.0,
+        "Pe Decay": 0.10,
     },
     # 12. Analog：复古温暖共振切分 Pluck
     "analog_octane_pluck": {

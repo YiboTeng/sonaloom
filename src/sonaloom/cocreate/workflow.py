@@ -17,6 +17,7 @@ from sonaloom.bridge.renderer import (
 )
 from sonaloom.bridge.synth_presets import resolve_instrument_params
 from sonaloom.catalog import DEFAULT_CATALOG_PATH, load_catalog, resolve_beat_spec_assets
+from sonaloom.cocreate.leveler import auto_level_cocreate_session
 from sonaloom.cocreate.session import AuditionRound, CoCreateSession
 from sonaloom.music.chords import compile_chord_pattern
 from sonaloom.music.drums import compile_drum_pattern
@@ -32,6 +33,85 @@ from sonaloom.spec.models import (
 
 AUDITION_PREFIX = "SL_Aud_"
 OPTION_KEYS = ("A", "B", "C")
+
+# 分角色安全初混上限（dB）：留足 Master Headroom 防止多轨叠加顶爆，同时确立清晰前后纵深
+ROLE_MIX_CEILING_DB: dict[str, float] = {
+    "drums": -6.0,
+    "bass808": -9.0,
+    "chords": -13.5,
+    "lead": -6.5,
+    "extra": -12.0,
+}
+HEAVY_SATURATION_MARKERS = ("tube_harmonic_grit", "hg_2_ms", "saturator", "sausage_fattener")
+# 试听聚光灯压低量（dB）：推出新轨给用户三选一时，已锁定背景轨临时退后 -3.5 dB，锁定后自动恢复
+BACKING_SPOTLIGHT_DIM_DB = -3.5
+
+
+def _infer_mix_role(role_hint: str, track_raw: dict[str, Any], pat_kind: str = "") -> str:
+    """根据角色名、轨道 ID 与乐段类型推断混音层级角色。"""
+    role_l = role_hint.lower()
+    tid_l = str(track_raw.get("id", "")).lower()
+    name_l = str(track_raw.get("name", "")).lower()
+    if pat_kind == "drums" or "drum" in tid_l or "drum" in name_l:
+        return "drums"
+    if any(k in tid_l or k in role_l or k in name_l for k in ("808", "sub", "bass", "reese")):
+        return "bass808"
+    if any(k in role_l or k in tid_l or k in name_l for k in ("chord", "pad", "anchor", "keys")):
+        return "chords"
+    if any(k in role_l or k in tid_l or k in name_l for k in ("lead", "melody", "bell", "hook", "hero")):
+        return "lead"
+    return "extra"
+
+
+def _calibrate_track_mix_db(role_hint: str, track_raw: dict[str, Any], pat_kind: str = "") -> float:
+    """按角色安全初混上限校准轨道基础音量（已实测表头闭环定标的轨道直接保留实测值）。"""
+    if track_raw.get("_meter_calibrated") and "volume_db" in track_raw:
+        return round(float(track_raw["volume_db"]), 2)
+    mix_role = _infer_mix_role(role_hint, track_raw, pat_kind)
+    ceiling = ROLE_MIX_CEILING_DB[mix_role]
+    if mix_role == "chords":
+        fx_blob = " ".join(
+            f"{fx.get('uri', '')} {fx.get('preset', '')}" for fx in track_raw.get("effects", [])
+        ).lower()
+        if any(m in fx_blob for m in HEAVY_SATURATION_MARKERS):
+            ceiling -= 1.5
+    requested = float(track_raw.get("volume_db", ceiling))
+    return round(min(requested, ceiling), 2)
+
+
+def _calibrate_option_tracks(stage: str, opt: dict[str, Any]) -> None:
+    """原地校准单组备选轨道的安全初混 volume_db。"""
+    patterns = opt.get("patterns", {})
+    clip_map = opt.get("clip_map", {})
+    for tr in opt.get("tracks", []):
+        pid = clip_map.get(tr["id"], "")
+        pat_kind = str(patterns.get(pid, {}).get("kind", ""))
+        tr["volume_db"] = _calibrate_track_mix_db(stage, tr, pat_kind)
+
+
+def apply_locked_backing_mix(
+    session: CoCreateSession,
+    daw: DawBackend,
+    *,
+    dim_db: float = 0.0,
+) -> dict[str, float]:
+    """原地统一设置全部已锁定轨道的初混音量（dim_db < 0 为试听聚光灯压低，0.0 为恢复标准初混）。"""
+    live_by_name = {t.name: t.index for t in daw.list_tracks()}
+    applied: dict[str, float] = {}
+    for role_id, role_data in session.locked_roles.items():
+        patterns = role_data.get("patterns", {})
+        clip_map = role_data.get("clip_map", {})
+        for tr in role_data.get("tracks", []):
+            pid = clip_map.get(tr["id"], "")
+            pat_kind = str(patterns.get(pid, {}).get("kind", ""))
+            base_db = _calibrate_track_mix_db(role_id, tr, pat_kind)
+            tr["volume_db"] = base_db
+            tname = tr["name"]
+            if tname in live_by_name:
+                target_db = round(base_db + dim_db, 2)
+                daw.set_track_mixer(live_by_name[tname], volume_db=target_db)
+                applied[tname] = target_db
+    return applied
 
 
 def _compile_single_pattern(spec: BeatSpec, pattern_id: str, *, is_audio_trigger: bool = False):
@@ -165,21 +245,27 @@ def audition_round_in_daw(
     catalog_path: str | Path = DEFAULT_CATALOG_PATH,
     sync_locked: bool = True,
     clear_all_managed: bool = False,
+    backing_dim_db: float = BACKING_SPOTLIGHT_DIM_DB,
+    auto_level: bool = False,
 ) -> dict[str, Any]:
     """在 Ableton Live 11 Session View 中按 Scene 0/1/2 对齐推送 A/B/C 备选小样。
 
     UX 亮点：
-    - 所有已锁定轨的 Clip 自动同步到 Scene 0/1/2；
+    - 角色安全初混预算：自动按角色限制初混推子上限（含饱和补偿），杜绝多轨顶爆 Master；
+    - 试听聚光灯（Audition Spotlight）：推新轨试听时，自动把已锁定背景轨临时压低 -3.5 dB，锁定后自动恢复；
     - mode="slots"（同音色换旋律/鼓点）：单条试听轨（或绑定的 鼓+808 双轨）把 A/B/C 分别写入 Scene 0/1/2；
     - mode="tracks"（不同合成器音色比质感）：创建 SL_Aud_A / B / C 三轨，A 只放 Scene 0、B 只放 Scene 1、C 只放 Scene 2；
     - 用户在 Live 11 Session 视图右侧只需点一下 Scene 1 / Scene 2 / Scene 3 播放三角，即可零手动 Mute/Solo 无缝盲听对比！
     """
     stage = str(round_payload["stage"])
     mode = str(round_payload.get("mode", "slots"))
-    options_raw: dict[str, dict[str, Any]] = round_payload["options"]
+    options_raw: dict[str, dict[str, Any]] = deepcopy(round_payload["options"])
     opt_keys = [k for k in OPTION_KEYS if k in options_raw]
     if not opt_keys:
         raise ValueError("audition options must contain at least one of A, B, C")
+
+    for key in opt_keys:
+        _calibrate_option_tracks(stage, options_raw[key])
 
     aud_round = AuditionRound(stage=stage, mode=mode, options=deepcopy(options_raw), rendered_track_names=[])
     session.active_audition = aud_round
@@ -217,6 +303,9 @@ def audition_round_in_daw(
                 slots = [(row, f"{role_id}_locked", length_beats, notes) for row in range(len(opt_keys))]
                 _build_session_track_in_daw(daw, track, slots)
                 synced_locked.append(track.name)
+
+    # 2b. 开启“试听聚光灯”：把所有已锁定背景轨原地压低 backing_dim_db（默认 -3.5 dB），让本轮试听轨清晰居中
+    spotlight_backing = apply_locked_backing_mix(session, daw, dim_db=backing_dim_db)
 
     rendered_aud: list[dict[str, Any]] = []
     if mode == "tracks":
@@ -268,13 +357,21 @@ def audition_round_in_daw(
             rendered_aud.append(info)
             aud_round.rendered_track_names.append(info["name"])
 
+    level_report = (
+        auto_level_cocreate_session(session, daw, spotlight=True)
+        if auto_level
+        else None
+    )
+
     return {
         "stage": stage,
         "mode": mode,
         "bpm": session.bpm,
         "deleted_old_audition": deleted_aud,
         "synced_locked_tracks": synced_locked,
+        "spotlight_backing_mix": spotlight_backing,
         "audition_tracks": rendered_aud,
+        "auto_level": level_report,
         "how_to_listen": "在 Ableton Live 11 的 Session View 最右侧 Master 栏，点击第 1/2/3 行 Scene 播放按钮即可一键对比 A / B / C 备选！",
     }
 
@@ -286,6 +383,7 @@ def lock_audition_choice(
     *,
     catalog_path: str | Path = DEFAULT_CATALOG_PATH,
     scene_count: int = 3,
+    auto_level: bool = False,
 ) -> dict[str, Any]:
     """锁定用户选中的 A/B/C 备选，清理临时 SL_Aud_ 试听轨，并将中选方案正式落轨。"""
     key = choice.strip().upper()
@@ -296,7 +394,14 @@ def lock_audition_choice(
 
     stage = session.active_audition.stage
     winning = deepcopy(session.active_audition.options[key])
-    # 规范化中选轨道名为正式 SL_ 名称（不带 SL_Aud_ 临时前缀）
+    if not winning.get("tracks"):
+        # mode="slots" 时允许 B/C 省略重复 tracks，锁定自动继承首个非空备选的共享轨道定义
+        for opt in session.active_audition.options.values():
+            if opt.get("tracks"):
+                winning["tracks"] = deepcopy(opt["tracks"])
+                break
+    # 规范化中选轨道名为正式 SL_ 名称并校准安全初混音量
+    _calibrate_option_tracks(stage, winning)
     for tr in winning["tracks"]:
         clean = tr["name"].removeprefix(AUDITION_PREFIX).removeprefix(MANAGED_TRACK_PREFIX)
         tr["name"] = f"{MANAGED_TRACK_PREFIX}{clean}"
@@ -337,12 +442,22 @@ def lock_audition_choice(
         slots = [(row, f"{stage}_{key}", length_beats, notes) for row in range(scene_count)]
         rendered.append(_build_session_track_in_daw(daw, track, slots))
 
+    # 恢复全部已锁定轨道回标准安全初混电平（解除试听聚光灯压低），必要时再执行实测表头闭环微调
+    restored_mix = apply_locked_backing_mix(session, daw, dim_db=0.0)
+    level_report = (
+        auto_level_cocreate_session(session, daw, spotlight=False)
+        if auto_level
+        else None
+    )
+
     return {
         "locked_stage": stage,
         "choice": key,
         "label": winning.get("label", key),
         "deleted_tracks": deleted,
         "locked_tracks": rendered,
+        "restored_mix": restored_mix,
+        "auto_level": level_report,
     }
 
 
@@ -401,7 +516,9 @@ def expand_session_to_beat_spec(session: CoCreateSession) -> dict[str, Any]:
         tids: list[str] = []
         cmap: dict[str, str] = {}
         for tr in data["tracks"]:
-            tracks.append(deepcopy(tr))
+            clean_tr = deepcopy(tr)
+            clean_tr.pop("_meter_calibrated", None)
+            tracks.append(clean_tr)
             tids.append(tr["id"])
         for pid, pdata in data["patterns"].items():
             full_pid = f"{role}_{pid}"

@@ -52,6 +52,10 @@ uvx --default-index https://pypi.tuna.tsinghua.edu.cn/simple \
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog scan --probe-macros
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli catalog list --category bass
 
+# 【入口 B — AI 音频 MIDI 工程化与重铸】生成 Suno/Lyria 提示词并将导出音频一键重铸为 40 小节可控分轨
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip-prompt --style dark_synth_trap --bpm 128 --key F#
+PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip /path/to/suno_track.mp3 --bars 8 --mode hybrid --render
+
 # 【首选推荐】人机交互逐层选样共创（Scene 1/2/3 盲听对比 -> 锁定 -> 一键展开 40 小节完整编排）
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli audition work/round1_chords.json --fresh
 PYTHONPATH=src .venv/bin/python -m sonaloom.cli lock A
@@ -79,6 +83,6 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
 - [x] **迭代一**：通用 JSON `BeatSpec` 契约 + 曲风无关细粒度原子算子 + `SL_` 轨道安全清理 + 4 大曲风 Playbook（Synth Trap / Dark Trap / Memphis / Drill）+ `compose-beat-from-brief` Skill
 - [x] **迭代二**：本机 Live 11 / VST3 / 用户 `.adg` 与采样扫描 + YIN 808 基频标定 + `catalog://` 语义资产层 + `curate-sound-assets` Skill
 - [x] **迭代三**：伴奏基础混音路由（高通低切 + Return 发送）+ 轻量伴奏体检器（WAV + 在线电平 + 可选导出快捷键）+ 原地热更新 `tweak` / `--only-track` 单轨重渲 + `refine-ableton-session` Skill
-- [ ] **迭代四**：Suno / 参考音频智能 Flip 重铸入口集成
+- [x] **迭代四**：入口 B（Suno / Lyria 音频智能 Flip 重铸与 MIDI 工程化：`htdemucs` 源分离 + 扒根音 + `Basic Pitch` 分轨清洗 MIDI + `Simpler` 切片挂载 + 商业鼓/808 40 小节重铸，`sonaloom flip` / `flip-prompt`）
 - [x] **迭代五**：标杆金曲深度拆解调研 + 和弦/旋律/FX 算子升级 + 离线音频魔法 + Live 11 原生 4 大合成器代码捏音色（12 套预设）+ 作曲体检器与工业编排矩阵
 - [x] **迭代六**：Co-Create 人机交互逐层选样共创模式（首选推荐 `co-create-beat`，保留一次性直出 `compose-beat-from-brief` 作为备选）

@@ -1,0 +1,281 @@
+{
+  "schema_version": "1.0",
+  "description": "去过拟合版商业合成器/暗黑 Trap 动机基因库（8 套通用音乐结构母题：保留 b6 与 9 音暗黑张力色彩，遵循“纯粹节奏引擎 + 清晰几何轮廓 + 闭环牵引 + 音色动作绑定”四大普适规律，并支持与底层和弦进行自动避撞对齐）。",
+  "motifs": {
+    "legato_arch_hook": {
+      "name": "暗黑连贯闭环弧线 Lead（流畅歌唱曲线 + b6半音钩子 + 八度高点）",
+      "role": "hero_lead",
+      "synth_gesture": "glide_mono",
+      "style_tags": ["dark_synth_trap", "melancholic", "legato", "west_coast_dark"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/drift",
+        "instrument_preset": "drift_melancholic_lead",
+        "lowpass_hz": 5400.0,
+        "highpass_hz": 260.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 1.5, "semitones": [7], "vel": 100, "glide": true},
+        {"beat": 1.5, "dur": 0.5, "semitones": [8], "vel": 98, "glide": true},
+        {"beat": 2.0, "dur": 0.5, "semitones": [7], "vel": 94, "glide": true},
+        {"beat": 2.5, "dur": 0.5, "semitones": [5], "vel": 92, "glide": true},
+        {"beat": 3.0, "dur": 1.5, "semitones": [3], "vel": 98, "glide": true},
+        {"beat": 4.5, "dur": 0.5, "semitones": [0], "vel": 94, "glide": true},
+        {"beat": 5.0, "dur": 1.5, "semitones": [3], "vel": 96, "glide": true},
+        {"beat": 6.5, "dur": 1.5, "semitones": [7], "vel": 100, "glide": true},
+
+        {"beat": 8.0, "dur": 1.5, "semitones": [12], "vel": 106, "glide": true},
+        {"beat": 9.5, "dur": 0.5, "semitones": [10], "vel": 98, "glide": true},
+        {"beat": 10.0, "dur": 1.0, "semitones": [8], "vel": 102, "glide": true},
+        {"beat": 11.0, "dur": 1.5, "semitones": [7], "vel": 98, "glide": true},
+        {"beat": 12.5, "dur": 0.5, "semitones": [3], "vel": 92, "glide": true},
+        {"beat": 13.0, "dur": 1.0, "semitones": [7], "vel": 98, "glide": true},
+        {"beat": 14.0, "dur": 1.0, "semitones": [10], "vel": 100, "glide": true},
+        {"beat": 15.0, "dur": 1.0, "semitones": [8], "vel": 98, "glide": true}
+      ]
+    },
+    "parallel_minor_arpeggio": {
+      "name": "等速宽跨度分解 + 平行小调下坠（孤寂电影感键琴/八音盒）",
+      "role": "hero_keys",
+      "synth_gesture": "sustained_keys",
+      "style_tags": ["dark_trap", "melancholic", "piano", "hypnotic"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://keys/childhood_home_piano",
+        "lowpass_hz": 6500.0,
+        "highpass_hz": 240.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 1.5, "semitones": [0, 12], "vel": 98},
+        {"beat": 1.0, "dur": 1.4, "semitones": [7], "vel": 96},
+        {"beat": 2.0, "dur": 1.4, "semitones": [12], "vel": 100},
+        {"beat": 3.0, "dur": 1.4, "semitones": [15], "vel": 102},
+        {"beat": 4.0, "dur": 1.2, "semitones": [14], "vel": 92},
+        {"beat": 5.0, "dur": 1.4, "semitones": [12], "vel": 96},
+        {"beat": 6.0, "dur": 1.2, "semitones": [7], "vel": 90},
+        {"beat": 7.0, "dur": 1.0, "semitones": [10], "vel": 92},
+
+        {"beat": 8.0, "dur": 1.5, "semitones": [-2, 10], "vel": 98},
+        {"beat": 9.0, "dur": 1.4, "semitones": [5], "vel": 96},
+        {"beat": 10.0, "dur": 1.4, "semitones": [10], "vel": 100},
+        {"beat": 11.0, "dur": 1.4, "semitones": [14], "vel": 102},
+        {"beat": 12.0, "dur": 1.2, "semitones": [12], "vel": 94},
+        {"beat": 13.0, "dur": 1.2, "semitones": [10], "vel": 96},
+        {"beat": 14.0, "dur": 1.4, "semitones": [7, 15], "vel": 100},
+        {"beat": 15.0, "dur": 1.0, "semitones": [14], "vel": 90}
+      ]
+    },
+    "fractal_minor9_cascade": {
+      "name": "自相似小九和弦流动瀑布（清晰秩序 + 9音暗黑摩擦）",
+      "role": "hero_arp",
+      "synth_gesture": "crisp_pluck_arp",
+      "style_tags": ["rage", "dark_synth_trap", "arp", "hypnotic"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://keys/fm_harpsichord",
+        "lowpass_hz": 6400.0,
+        "highpass_hz": 280.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 0.45, "semitones": [19], "vel": 100},
+        {"beat": 0.5, "dur": 0.45, "semitones": [14], "vel": 94},
+        {"beat": 1.0, "dur": 0.45, "semitones": [12], "vel": 98},
+        {"beat": 1.5, "dur": 0.45, "semitones": [7], "vel": 92},
+        {"beat": 2.0, "dur": 0.45, "semitones": [15], "vel": 102},
+        {"beat": 2.5, "dur": 0.45, "semitones": [14], "vel": 94},
+        {"beat": 3.0, "dur": 0.45, "semitones": [12], "vel": 98},
+        {"beat": 3.5, "dur": 0.45, "semitones": [19], "vel": 96},
+
+        {"beat": 4.0, "dur": 0.45, "semitones": [19], "vel": 98},
+        {"beat": 4.5, "dur": 0.45, "semitones": [14], "vel": 92},
+        {"beat": 5.0, "dur": 0.45, "semitones": [10], "vel": 96},
+        {"beat": 5.5, "dur": 0.45, "semitones": [7], "vel": 90},
+        {"beat": 6.0, "dur": 0.45, "semitones": [14], "vel": 100},
+        {"beat": 6.5, "dur": 0.45, "semitones": [12], "vel": 94},
+        {"beat": 7.0, "dur": 0.45, "semitones": [10], "vel": 96},
+        {"beat": 7.5, "dur": 0.45, "semitones": [14], "vel": 94},
+
+        {"beat": 8.0, "dur": 0.45, "semitones": [20], "vel": 104},
+        {"beat": 8.5, "dur": 0.45, "semitones": [15], "vel": 96},
+        {"beat": 9.0, "dur": 0.45, "semitones": [12], "vel": 98},
+        {"beat": 9.5, "dur": 0.45, "semitones": [8], "vel": 92},
+        {"beat": 10.0, "dur": 0.45, "semitones": [19], "vel": 104},
+        {"beat": 10.5, "dur": 0.45, "semitones": [15], "vel": 96},
+        {"beat": 11.0, "dur": 0.45, "semitones": [12], "vel": 98},
+        {"beat": 11.5, "dur": 0.45, "semitones": [15], "vel": 94},
+
+        {"beat": 12.0, "dur": 0.45, "semitones": [19], "vel": 102},
+        {"beat": 12.5, "dur": 0.45, "semitones": [14], "vel": 96},
+        {"beat": 13.0, "dur": 0.45, "semitones": [10], "vel": 98},
+        {"beat": 13.5, "dur": 0.45, "semitones": [7], "vel": 92},
+        {"beat": 14.0, "dur": 0.45, "semitones": [15], "vel": 102},
+        {"beat": 14.5, "dur": 0.45, "semitones": [14], "vel": 96},
+        {"beat": 15.0, "dur": 0.45, "semitones": [12], "vel": 98},
+        {"beat": 15.5, "dur": 0.45, "semitones": [14], "vel": 96}
+      ]
+    },
+    "trance_shimmer_top_hook": {
+      "name": "高音区浮空五度闪烁 Top-Line（适合叠在暗厚 Pad 上）",
+      "role": "top_hook",
+      "synth_gesture": "wide_poly_synth",
+      "style_tags": ["dark_synth_trap", "melancholic", "spacey", "metro"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/drift",
+        "instrument_preset": "drift_melancholic_lead",
+        "lowpass_hz": 5800.0,
+        "highpass_hz": 320.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 1.5, "semitones": [7, 19], "vel": 98},
+        {"beat": 1.5, "dur": 1.5, "semitones": [12, 15], "vel": 102},
+        {"beat": 3.0, "dur": 1.0, "semitones": [14], "vel": 94},
+        {"beat": 4.0, "dur": 2.0, "semitones": [7, 19], "vel": 100},
+        {"beat": 6.0, "dur": 1.0, "semitones": [8, 15], "vel": 96},
+        {"beat": 7.0, "dur": 1.0, "semitones": [7], "vel": 92},
+
+        {"beat": 8.0, "dur": 1.5, "semitones": [7, 19], "vel": 100},
+        {"beat": 9.5, "dur": 1.5, "semitones": [15, 22], "vel": 106},
+        {"beat": 11.0, "dur": 1.0, "semitones": [19], "vel": 96},
+        {"beat": 12.0, "dur": 2.0, "semitones": [14, 19], "vel": 100},
+        {"beat": 14.0, "dur": 2.0, "semitones": [12, 15], "vel": 96}
+      ]
+    },
+    "callback_octave_sweep_riff": {
+      "name": "八度加厚扫频暗黑主 Riff（宽银幕对称推进）",
+      "role": "poly_riff",
+      "synth_gesture": "wide_poly_synth",
+      "style_tags": ["synth_trap", "rage", "mike_dean", "stadium"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/wavetable",
+        "instrument_preset": "wavetable_yeat_motor_lead",
+        "lowpass_hz": 5600.0,
+        "highpass_hz": 260.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 1.0, "semitones": [0, 12], "vel": 102},
+        {"beat": 1.0, "dur": 1.0, "semitones": [3, 15], "vel": 98},
+        {"beat": 2.0, "dur": 1.0, "semitones": [7, 19], "vel": 106},
+        {"beat": 3.0, "dur": 1.0, "semitones": [14, 19], "vel": 100},
+
+        {"beat": 4.0, "dur": 1.5, "semitones": [12, 15], "vel": 100},
+        {"beat": 5.5, "dur": 1.0, "semitones": [7, 19], "vel": 102},
+        {"beat": 6.5, "dur": 1.5, "semitones": [3, 15], "vel": 96},
+
+        {"beat": 8.0, "dur": 1.0, "semitones": [8, 20], "vel": 104},
+        {"beat": 9.0, "dur": 1.0, "semitones": [7, 19], "vel": 100},
+        {"beat": 10.0, "dur": 1.5, "semitones": [12, 24], "vel": 110},
+        {"beat": 11.5, "dur": 1.5, "semitones": [7, 19], "vel": 98},
+
+        {"beat": 13.0, "dur": 1.5, "semitones": [10, 17], "vel": 98},
+        {"beat": 14.5, "dur": 1.5, "semitones": [8, 15], "vel": 102}
+      ]
+    },
+    "niagara_two_register_ostinato": {
+      "name": "双音区幽暗钟琴循环（清晰 3-3-2 悬浮动机）",
+      "role": "top_hook",
+      "synth_gesture": "sustained_keys",
+      "style_tags": ["dark_trap", "melancholic", "bell", "metro"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/operator",
+        "instrument_preset": "operator_niagara_glass_bell",
+        "lowpass_hz": 6200.0,
+        "highpass_hz": 300.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 0.75, "semitones": [7, 14], "vel": 96},
+        {"beat": 0.75, "dur": 0.75, "semitones": [19], "vel": 102},
+        {"beat": 1.5, "dur": 1.0, "semitones": [22], "vel": 106},
+        {"beat": 2.5, "dur": 1.5, "semitones": [19, 7], "vel": 98},
+
+        {"beat": 4.0, "dur": 0.75, "semitones": [7, 14], "vel": 96},
+        {"beat": 4.75, "dur": 0.75, "semitones": [19], "vel": 102},
+        {"beat": 5.5, "dur": 1.0, "semitones": [20], "vel": 108},
+        {"beat": 6.5, "dur": 1.5, "semitones": [19, 12], "vel": 100},
+
+        {"beat": 8.0, "dur": 0.75, "semitones": [8, 15], "vel": 98},
+        {"beat": 8.75, "dur": 0.75, "semitones": [19], "vel": 102},
+        {"beat": 9.5, "dur": 1.0, "semitones": [24], "vel": 110},
+        {"beat": 10.5, "dur": 1.5, "semitones": [22, 10], "vel": 100},
+
+        {"beat": 12.0, "dur": 0.75, "semitones": [7, 14], "vel": 96},
+        {"beat": 12.75, "dur": 0.75, "semitones": [19], "vel": 104},
+        {"beat": 13.5, "dur": 1.0, "semitones": [20], "vel": 108},
+        {"beat": 14.5, "dur": 1.5, "semitones": [19, 7], "vel": 98}
+      ]
+    },
+    "yeat_poly_rage_stabs": {
+      "name": "工业高压整齐切分双音 Rage Riff（干净有力的 3-3-2 推力）",
+      "role": "poly_riff",
+      "synth_gesture": "crisp_pluck_arp",
+      "style_tags": ["rage", "synth_trap", "yeat", "aggressive"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/analog",
+        "instrument_preset": "analog_octane_pluck",
+        "lowpass_hz": 5500.0,
+        "highpass_hz": 260.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 0.7, "semitones": [7, 19], "vel": 106},
+        {"beat": 0.75, "dur": 0.7, "semitones": [8, 20], "vel": 104},
+        {"beat": 1.5, "dur": 1.0, "semitones": [7, 19], "vel": 108},
+        {"beat": 3.0, "dur": 0.9, "semitones": [3, 15], "vel": 98},
+
+        {"beat": 4.0, "dur": 0.7, "semitones": [12, 24], "vel": 110},
+        {"beat": 4.75, "dur": 0.7, "semitones": [10, 22], "vel": 102},
+        {"beat": 5.5, "dur": 1.5, "semitones": [7, 19], "vel": 104},
+
+        {"beat": 8.0, "dur": 0.7, "semitones": [8, 20], "vel": 108},
+        {"beat": 8.75, "dur": 0.7, "semitones": [7, 19], "vel": 102},
+        {"beat": 9.5, "dur": 1.0, "semitones": [12, 19], "vel": 108},
+        {"beat": 11.0, "dur": 0.9, "semitones": [15], "vel": 100},
+
+        {"beat": 12.0, "dur": 0.7, "semitones": [14, 19], "vel": 106},
+        {"beat": 12.75, "dur": 0.7, "semitones": [10, 17], "vel": 100},
+        {"beat": 13.5, "dur": 1.5, "semitones": [8, 20], "vel": 106}
+      ]
+    },
+    "walkem_dark_minor_ostinato": {
+      "name": "阴郁暗黑小三度+小六度压迫循环（极高音高聚焦）",
+      "role": "poly_riff",
+      "synth_gesture": "wide_poly_synth",
+      "style_tags": ["dark_trap", "sinister", "metro", "21savage"],
+      "bars": 4,
+      "base_octave": 4,
+      "recommended_synth": {
+        "instrument_uri": "catalog://synth/drift",
+        "instrument_preset": "drift_melancholic_lead",
+        "lowpass_hz": 4800.0,
+        "highpass_hz": 260.0
+      },
+      "notes": [
+        {"beat": 0.0, "dur": 0.9, "semitones": [7, 19], "vel": 104},
+        {"beat": 1.0, "dur": 0.9, "semitones": [3, 15], "vel": 98},
+        {"beat": 2.0, "dur": 0.9, "semitones": [0, 12], "vel": 102},
+        {"beat": 3.0, "dur": 0.9, "semitones": [8, 20], "vel": 106},
+
+        {"beat": 4.0, "dur": 0.9, "semitones": [7, 19], "vel": 102},
+        {"beat": 5.0, "dur": 0.9, "semitones": [3, 15], "vel": 98},
+        {"beat": 6.0, "dur": 1.8, "semitones": [0, 12], "vel": 104},
+
+        {"beat": 8.0, "dur": 0.9, "semitones": [7, 19], "vel": 104},
+        {"beat": 9.0, "dur": 0.9, "semitones": [8, 20], "vel": 108},
+        {"beat": 10.0, "dur": 0.9, "semitones": [7, 19], "vel": 102},
+        {"beat": 11.0, "dur": 0.9, "semitones": [3, 15], "vel": 98},
+
+        {"beat": 12.0, "dur": 1.0, "semitones": [8, 20], "vel": 108},
+        {"beat": 13.0, "dur": 2.5, "semitones": [7, 19], "vel": 104}
+      ]
+    }
+  }
+}

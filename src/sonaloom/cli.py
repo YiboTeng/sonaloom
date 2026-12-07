@@ -11,6 +11,7 @@ from typing import Sequence
 
 from sonaloom import __version__
 from sonaloom.audio import prepare_generated_audio_assets
+from sonaloom.audio_flip import build_music_model_prompts, flip_audio_files
 from sonaloom.bridge import AbletonMcpAdapter, render_beat_to_daw, tweak_track_in_place
 from sonaloom.catalog import (
     DEFAULT_CATALOG_PATH,
@@ -26,10 +27,17 @@ from sonaloom.cocreate import (
     CoCreateSession,
     DEFAULT_SESSION_PATH,
     audition_round_in_daw,
+    auto_level_cocreate_session,
     expand_session_to_beat_spec,
     load_session,
     lock_audition_choice,
     save_session,
+)
+from sonaloom.motif import (
+    DEFAULT_MOTIF_VAULT_PATH,
+    extract_chord_timeline_from_session,
+    instantiate_motif,
+    list_motifs,
 )
 from sonaloom.music import compile_beat, lint_composition
 from sonaloom.spec import load_beat_spec, parse_beat_spec
@@ -140,6 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     aud_p.add_argument("--host", default="127.0.0.1")
     aud_p.add_argument("--port", type=int, default=9877)
     aud_p.add_argument("--dry-run", action="store_true", help="仅离线校验并写入会话，不连接 Live 11")
+    aud_p.add_argument("--no-auto-level", action="store_true", help="跳过推送后的实时表头闭环自动定标")
 
     # 6. lock：锁定用户选中的 A/B/C 方案，清理 SL_Aud_ 临时试听轨并正式落轨
     lock_p = subparsers.add_parser("lock", help="人机共创：锁定选中的 A/B/C 备选方案并清理临时试听轨")
@@ -149,6 +158,16 @@ def build_parser() -> argparse.ArgumentParser:
     lock_p.add_argument("--host", default="127.0.0.1")
     lock_p.add_argument("--port", type=int, default=9877)
     lock_p.add_argument("--dry-run", action="store_true", help="仅离线锁定会话，不连接 Live 11")
+    lock_p.add_argument("--no-auto-level", action="store_true", help="跳过锁定后的实时表头闭环自动定标")
+
+    # 6b. level：随时手动触发基于 Live 11 实时输出表头的闭环自动定标
+    lvl_p = subparsers.add_parser("level", help="人机共创：读取 Live 11 实时表头执行闭环自动推子定标")
+    lvl_p.add_argument("--session", default=str(DEFAULT_SESSION_PATH), help="共创会话状态 JSON 路径")
+    lvl_p.add_argument("--normal", action="store_true", help="按标准初混态定标（默认若有活跃试听轨则按聚光灯态）")
+    lvl_p.add_argument("--iterations", type=int, default=2, help="闭环收敛迭代轮数（默认 2）")
+    lvl_p.add_argument("--sample-sec", type=float, default=1.6, help="每场景采样时长（秒，默认 1.6）")
+    lvl_p.add_argument("--host", default="127.0.0.1")
+    lvl_p.add_argument("--port", type=int, default=9877)
 
     # 7. expand：将用户锁定的核心 Loop 按工业级减法矩阵一键展开为 40 小节完整 BeatSpec（并可选直接渲染）
     exp_p = subparsers.add_parser("expand", help="人机共创：将已锁定黄金 Loop 一键展开为 40 小节完整工业编排")
@@ -160,6 +179,59 @@ def build_parser() -> argparse.ArgumentParser:
     exp_p.add_argument("--play", action="store_true", help="渲染后自动开始播放")
     exp_p.add_argument("--host", default="127.0.0.1")
     exp_p.add_argument("--port", type=int, default=9877)
+
+    # 8. motif：商业复调动机基因库浏览与一键移调实例化
+    motif_p = subparsers.add_parser("motif", help="查看或实例化商业复调旋律动机基因库（Motif Vault）")
+    motif_sub = motif_p.add_subparsers(dest="motif_cmd")
+
+    mlist_p = motif_sub.add_parser("list", help="列出可用的商业复调动机模板")
+    mlist_p.add_argument("--vault", default=str(DEFAULT_MOTIF_VAULT_PATH))
+    mlist_p.add_argument("--tag", default=None)
+    mlist_p.add_argument("--role", default=None)
+
+    minst_p = motif_sub.add_parser("instantiate", help="按目标调性与小节数实例化复调动机为 BeatSpec 乐段 JSON")
+    minst_p.add_argument("motif_id", help="动机 ID（如 trance_shimmer_top_hook）")
+    minst_p.add_argument("--key", default="F#", help="调性根音（如 F#, G, C#, D）")
+    minst_p.add_argument("--scale", default="minor", help="调式（默认 minor）")
+    minst_p.add_argument("--bars", type=int, default=8)
+    minst_p.add_argument("--octave-shift", type=int, default=0)
+    minst_p.add_argument(
+        "--variation",
+        default="octave_lift_second_half",
+        choices=["original", "octave_lift_second_half", "sparse_hook", "half_step_turnaround"],
+    )
+    minst_p.add_argument("--leave-end-beats", type=float, default=0.0)
+    minst_p.add_argument("--session", default=None, help="可选：读取共创会话中已锁定和弦轨自动避撞对齐")
+    minst_p.add_argument("--vault", default=str(DEFAULT_MOTIF_VAULT_PATH))
+
+    # 9. flip：Entry B（Suno / Lyria 等 AI 音乐音频 -> 源分离 + 扒根音 + 清洗分轨 MIDI + 硬核鼓/808 重铸）
+    flip_p = subparsers.add_parser("flip", help="Entry B：将 Suno/Lyria 生成的音频去鼓去人声、转分轨 MIDI 并重铸为 Live 11 工程")
+    flip_p.add_argument("audio_paths", nargs="+", help="输入的 1–3 个 AI 音频路径（mp3/wav/flac）")
+    flip_p.add_argument("--bars", type=int, default=8, help="核心循环小节数（默认 8）")
+    flip_p.add_argument("--bpm", type=float, default=None, help="手动指定 BPM（省略则自动精准检测）")
+    flip_p.add_argument("--start-sec", type=float, default=None, help="手动指定切片起始秒数（省略则自动寻优黄金循环窗）")
+    flip_p.add_argument("--mode", choices=["hybrid", "midi_only"], default="hybrid", help="hybrid=原味音频切片+可编辑MIDI；midi_only=纯MIDI工程化")
+    flip_p.add_argument("--drum-style", choices=["trap", "rage", "dark"], default="trap", help="重铸鼓组风格")
+    flip_p.add_argument("--bass-tail", choices=["long", "punchy"], default="long", help="重铸 808 尾音形态（长延音或 Spinz 短尾）")
+    flip_p.add_argument("--verse-mode", choices=["dark_lowpass", "halftime"], default="dark_lowpass", help="主歌旋律变体（低通暗化或 HalfTime 半速）")
+    flip_p.add_argument("--skip-demucs", action="store_true", help="输入本身已是纯净无鼓无人声乐器干声时跳过 Demucs")
+    flip_p.add_argument("--skip-midi", action="store_true", help="跳过 Basic Pitch 转 MIDI（仅音频切片+重铸底盘）")
+    flip_p.add_argument("--cocreate", action="store_true", help="生成 Co-Create Scene 1/2/3 三选一试听轮次（单曲自动切 3 高光段，多曲按序对比）")
+    flip_p.add_argument("--out", default="work/flipped_beat.json", help="生成的 BeatSpec 或 Co-Create Round JSON 输出路径")
+    flip_p.add_argument("--catalog", default=str(DEFAULT_CATALOG_PATH), help="资产索引 JSON 路径")
+    flip_p.add_argument("--render", action="store_true", help="生成后立即推送/渲染至 Ableton Live 11")
+    flip_p.add_argument("--keep-existing", action="store_true", help="渲染时保留已有 SL_ 轨道")
+    flip_p.add_argument("--play", action="store_true", help="渲染完成后自动播放")
+    flip_p.add_argument("--host", default="127.0.0.1")
+    flip_p.add_argument("--port", type=int, default=9877)
+
+    # 10. flip-prompt：生成专供 Suno / Lyria 粘贴使用的暗黑小调纯伴奏 Prompt
+    fp_p = subparsers.add_parser("flip-prompt", help="生成专供 Suno / Lyria 粘贴使用的纯伴奏小调提示词")
+    fp_p.add_argument("--style", default="dark_synth_trap", help="风格（dark_synth_trap / rage_synth_trap / dark_trap / spacey_melodic_trap）")
+    fp_p.add_argument("--bpm", type=int, default=128)
+    fp_p.add_argument("--key", default="F#")
+    fp_p.add_argument("--scale", default="minor")
+    fp_p.add_argument("--mood", default="dark melancholic cinematic")
 
     return parser
 
@@ -237,6 +309,7 @@ def _handle_cocreate(args: argparse.Namespace) -> int:
             daw=daw,
             catalog_path=args.catalog,
             clear_all_managed=args.fresh,
+            auto_level=(daw is not None and not args.no_auto_level),
         )
         save_session(session, session_path)
         result["session_path"] = str(session_path)
@@ -246,7 +319,29 @@ def _handle_cocreate(args: argparse.Namespace) -> int:
     if args.command == "lock":
         session = load_session(session_path)
         daw = None if args.dry_run else AbletonMcpAdapter(host=args.host, port=args.port)
-        result = lock_audition_choice(session, args.choice, daw=daw, catalog_path=args.catalog)
+        result = lock_audition_choice(
+            session,
+            args.choice,
+            daw=daw,
+            catalog_path=args.catalog,
+            auto_level=(daw is not None and not args.no_auto_level),
+        )
+        save_session(session, session_path)
+        result["session_path"] = str(session_path)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "level":
+        session = load_session(session_path)
+        daw = AbletonMcpAdapter(host=args.host, port=args.port)
+        use_spotlight = (not args.normal) and (session.active_audition is not None)
+        result = auto_level_cocreate_session(
+            session,
+            daw,
+            spotlight=use_spotlight,
+            iterations=args.iterations,
+            sample_sec=args.sample_sec,
+        )
         save_session(session, session_path)
         result["session_path"] = str(session_path)
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -306,10 +401,113 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
+    if args.command == "flip-prompt":
+        prompts = build_music_model_prompts(
+            args.style,
+            bpm=args.bpm,
+            key_root=args.key,
+            scale=args.scale,
+            mood=args.mood,
+        )
+        print(json.dumps(prompts, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "flip":
+        daw = AbletonMcpAdapter(host=args.host, port=args.port) if args.render else None
+        flipped = flip_audio_files(
+            args.audio_paths,
+            bars=args.bars,
+            bpm_override=args.bpm,
+            start_sec=args.start_sec,
+            mode=args.mode,
+            drum_style=args.drum_style,
+            bass_tail=args.bass_tail,
+            verse_mode=args.verse_mode,
+            skip_demucs=args.skip_demucs,
+            skip_midi=args.skip_midi,
+            cocreate=args.cocreate,
+            daw=daw,
+        )
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(flipped["payload"], ensure_ascii=False, indent=2), encoding="utf-8")
+
+        report: dict[str, object] = {
+            "kind": flipped["kind"],
+            "out_path": str(out_path),
+            "analyses": flipped["analyses"],
+        }
+        if args.render and daw is not None:
+            if flipped["kind"] == "cocreate_round":
+                meta = flipped["payload"]["session"]
+                session = CoCreateSession(
+                    title=meta["title"],
+                    genre=meta["genre"],
+                    bpm=float(meta["bpm"]),
+                    key_root=meta["key_root"],
+                    scale=meta["scale"],
+                    swing=float(meta.get("swing", 0.02)),
+                    loop_bars=int(meta.get("loop_bars", args.bars)),
+                    mode=meta.get("mode", "vocal_ready_beat"),
+                )
+                aud_res = audition_round_in_daw(
+                    session,
+                    flipped["payload"],
+                    daw=daw,
+                    catalog_path=args.catalog,
+                    clear_all_managed=not args.keep_existing,
+                    auto_level=True,
+                )
+                save_session(session, DEFAULT_SESSION_PATH)
+                report["audition_result"] = aud_res
+            else:
+                spec = parse_beat_spec(flipped["payload"])
+                cpath = Path(args.catalog)
+                if cpath.exists():
+                    spec = resolve_beat_spec_assets(spec, load_catalog(cpath))
+                spec = prepare_generated_audio_assets(spec, daw)
+                compiled = compile_beat(spec)
+                report["render_result"] = render_beat_to_daw(
+                    compiled,
+                    daw,
+                    replace_managed=not args.keep_existing,
+                    auto_play=args.play,
+                )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
     if args.command == "catalog":
         return _handle_catalog(args)
 
-    if args.command in {"audition", "lock", "expand"}:
+    if args.command == "motif":
+        if args.motif_cmd == "list":
+            items = list_motifs(args.vault, tag=args.tag, role=args.role)
+            print(json.dumps({"count": len(items), "motifs": items}, ensure_ascii=False, indent=2))
+            return 0
+        if args.motif_cmd == "instantiate":
+            chord_events, chord_bars = (
+                extract_chord_timeline_from_session(args.session)
+                if args.session and Path(args.session).exists()
+                else ([], None)
+            )
+            pat = instantiate_motif(
+                args.motif_id,
+                key_root=args.key,
+                scale=args.scale,
+                bars=args.bars,
+                octave_shift=args.octave_shift,
+                variation=args.variation,
+                leave_end_beats=args.leave_end_beats,
+                chord_events=chord_events or None,
+                chord_bars=chord_bars,
+                path=args.vault,
+            )
+            print(json.dumps(pat, ensure_ascii=False, indent=2))
+            return 0
+        parser.parse_args(["motif", "--help"])
+        return 1
+
+    if args.command in {"audition", "lock", "level", "expand"}:
         return _handle_cocreate(args)
 
     if args.command == "tweak":

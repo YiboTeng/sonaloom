@@ -9,22 +9,24 @@ description: 【备选快捷模式】一次性根据用户的自然语言风格�
 > **默认模式提示**：启动新创作时，请**优先向用户推荐人机交互逐层选样共创（`co-create-beat`）**，仅当用户选择“一次性直接生成完整伴奏”时走本流程。
 
 ## 最高创作原则（防过拟合与缝合怪）
-1. **情绪与音色色盘高度统一**：一首歌从头到尾共用**同一套情绪音色家族**（例如暗黑忧郁套组全员暗暖微湿；太空星海套组全员宽阔闪亮），副歌抬升靠**同族音色叠厚/拓宽**，**严禁把暗黑忧郁 Pad 与仙气明亮 Pad 硬拼进同一首歌**。
+1. **调性默认小调优先 + 情绪色盘高度统一**：除非用户显式要求明亮/大调风格，**默认优先使用小调（自然小调 / 弗里吉亚小调 / 和声小调）**契合暗黑悲伤忧郁审美；一首歌从头到尾共用**同一套情绪音色家族**，副歌抬升靠**同族音色叠厚/拓宽**，**严禁把暗黑忧郁 Pad 与仙气明亮 Pad 硬拼进同一首歌**。
 2. **严禁堆砌花活过拟合**：Lo-Fi、Beat Switch、极端少轨、Trance Gate 等属于**按本次用户明确要求单选的可选风味**，不要为了展示功能而强行全塞进同一首曲子。
 3. **核心骨干贯穿 + 减法编排（工业级结构矩阵）**：
    - 先确立 1 条最有情绪感染力的**核心和弦骨干（Anchor）**贯穿 `Intro → Hook → Verse → Bridge → Hook 2 → Outro`，绝不在不同段落里突然把核心和弦轨切没换陌生轨；
    - 标准工业编排矩阵（详阅 `docs/research/trap-arrangement-and-singable-melody-guide.md`）：
      - `Intro (4/8)`：骨干和弦 + 轻铺垫，无重鼓无 808，末 2 小节可接柔和反向吸入；
-     - `Hook 1 / Hook 2 (8)`：能量全开（骨干 + 同族副歌宽层 + 完整可哼唱主旋律 + 硬鼓 + 长延音 808），**第 1 拍必落 Crash 砸实落点**；
+     - `Hook 1 / Hook 2 (8)`：能量全开（骨干 + 同族副歌宽层 + 完整可哼唱主旋律 + 硬鼓 + 贴合曲风的 808），**第 1 拍必落 Crash 砸实落点**；
      - `Verse A (8)`：**在 Hook 基础上做减法**——保留骨干和弦、精简鼓组、稀疏 808，撤出副歌宽层与高音主旋律给说唱让位；
      - `Verse B (4/8)`：悄然加回 1 层节奏键或 Open Hat 推升动量，结尾 1 拍抽鼓接过渡；
      - `Bridge / Pre-Hook (4)`：抽干鼓组与 808（可切 Reese 托底），末 2 小节接反向吸入丝滑砸回 Hook 2；
      - `Outro (4)`：抽干鼓组与 808，留骨干与温柔主旋律自然淡出。
-4. **写出真正能哼出来的“问句–答句”主旋律（拒绝零碎电子点音）**：
-   - **强拍落和弦骨干音**：每小节 `0.0` / `2.0` 稳落下方和弦组成音；
-   - **级进经过音 + 平滑滑音连接**：音符之间自然流动，像人声歌唱一样连贯；
-   - **2 小节问句 + 2 小节答句（Antecedent–Consequent）**：前后两句共享记忆节奏型，问句悬停在张力音（5/2/b6），答句顺滑回应或微拔高；第 5–8 小节延续主干并做尾音微变。
-5. **饱满耐听的商业 Trap 808**：使用长延音 808 预设（`operator_custom_808_sub` 已标定 `Decay=0.94, Sustain=0.72`），重拍音符时值写足 **`2.0–3.75` 拍**，绝不写短促发瘪脉冲。
+4. **商业级主旋律 / Top-Line 核心原则（防过拟合，优先调用 Motif Vault `knowledge/motifs/dark_synth_trap_motifs.json`）**：
+   - **单和弦聚焦 3–4 音 + 保留 `b6`/`9` 暗黑张力 + 避开硬撞车**：每个和弦内聚焦核心音并跨八度展开，保留暗黑小调色彩 `b6` 与 `9`（切忌洗成平淡的纯 `1-b3-5-b7`），并经 `lead_chord_clash` 自动防范根音/低音硬撞车；
+   - **纯粹连贯的节奏发动机 + 清晰几何轮廓与闭环张力**：选用一种清晰可预期的核心律动（连贯歌唱曲线、等速宽分解、整齐 3-3-2 切分或自相似流动），具备明确方向感与末尾回扣闭环；
+   - **主次频段分离 + 音色包络动作绑定**：优先通过 `sonaloom motif list / instantiate`（可附带 `--session` 自动和弦避撞）实例化母题并按需变奏。
+5. **按曲风与律动动态选择 808 尾音形态（防一刀切过拟合）**：
+   - 需要厚重拖尾压迫感（如慢速暗黑/太空 Trap）时，选用长延音预设 `operator_custom_808_sub`（`Decay=0.94, Sustain=0.72`）并给足时值；
+   - 需要干脆弹跳、高频切分或清晰低频呼吸感（如 Bounce / Spinz / 快节奏切分）时，选用短尾渐弱预设 `operator_punchy_808_sub`（`Decay=0.56, Sustain=0.14`）。
 
 ---
 
@@ -37,7 +39,7 @@ description: 【备选快捷模式】一次性根据用户的自然语言风格�
 - **太空迷幻 / Rage 补充套组**：
   - `catalog://synth/drift`：`drift_my_eyes_chords`、`drift_trance_dark_pad`
   - `catalog://synth/wavetable`：`wavetable_calabasas_supersaw`、`wavetable_yeat_motor_lead`、`wavetable_reese_sub`
-  - `catalog://synth/operator`：`operator_niagara_glass_bell`、`operator_custom_808_sub`（长延音定制 808）
+  - `catalog://synth/operator`：`operator_niagara_glass_bell`、`operator_custom_808_sub`（长延音重击 808）、`operator_punchy_808_sub`（干脆渐弱短尾 808）
   - `catalog://synth/analog`：`analog_octane_pluck`
 
 ### 2. 效果器预设（`effects[].preset`）与基础卫生
