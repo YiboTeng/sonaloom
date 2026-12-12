@@ -324,6 +324,7 @@ def render_beat_to_daw(
             track_index,
             volume_db=spec.volume_db,
             panning=spec.panning,
+            mute=True if spec.mute else None,
             sends=spec.sends or None,
         )
         rendered_tracks.append(
@@ -337,6 +338,8 @@ def render_beat_to_daw(
                 "instrument_params": applied_inst,
                 "highpass_hz": spec.highpass_hz,
                 "lowpass_hz": spec.lowpass_hz,
+                "mute": spec.mute,
+                "is_reference": spec.is_reference,
                 "sends": spec.sends,
                 "effects": fx_summary,
             }

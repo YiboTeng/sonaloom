@@ -56,6 +56,12 @@ def _infer_role_from_name(track_label: str, stage_hint: str = "", fallback: str 
     return fallback
 
 
+def _is_reference_track_name(name: str) -> bool:
+    """判断是否为默认静音的参考音轨（混音与闭环自动定标一律跳过，不纳入平衡计算）。"""
+    low = name.lower()
+    return low.startswith("sl_ref_") or "ref_audio" in low or "_ref_" in low or low.endswith("_ref") or "reference" in low
+
+
 def _build_track_targets(
     session: CoCreateSession,
     live_tracks: list[Any],
@@ -70,8 +76,10 @@ def _build_track_targets(
     locked_indices: list[int] = []
     for role_id, rdata in session.locked_roles.items():
         for tr in rdata.get("tracks", []):
+            if tr.get("is_reference") or tr.get("mute"):
+                continue
             tname = tr["name"]
-            if tname not in live_by_name:
+            if tname not in live_by_name or _is_reference_track_name(tname):
                 continue
             mix_role = _infer_role_from_name(f"{tr.get('id', '')}_{tname}", stage_hint=role_id)
             targets[tname] = (live_by_name[tname], mix_role, role_map[mix_role])
@@ -80,7 +88,10 @@ def _build_track_targets(
     scenes: list[tuple[int, list[int]]] = []
     aud = session.active_audition
     if aud is not None and aud.rendered_track_names:
-        aud_live = [name for name in aud.rendered_track_names if name in live_by_name]
+        aud_live = [
+            name for name in aud.rendered_track_names
+            if name in live_by_name and not _is_reference_track_name(name)
+        ]
         for tname in aud_live:
             mix_role = _infer_role_from_name(tname, stage_hint=aud.stage)
             # 试听轨为本轮绝对主角：Lead/旋律取 AUDITION_HERO_TARGET_METER，其余角色取正常初混高位

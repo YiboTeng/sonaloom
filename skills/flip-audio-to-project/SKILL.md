@@ -1,13 +1,14 @@
 ---
 name: flip-audio-to-project
-description: 【Entry B — Suno / Lyria 等 AI 音频 MIDI 工程化与重铸】将用户通过 Suno / Lyria / Udio 生成的伴奏音频用 htdemucs 剥离纯净旋律干声、精准测 BPM/调性/逐小节根音、用 Basic Pitch 清洗分轨为可编辑和声+主旋律 MIDI（同时保留原味+暗化音频切片），并重铸商业级硬鼓、808 与 40 小节 Ableton Live 11 可编辑分轨工程。
+description: 【Entry B — Suno / Lyria 等 AI 音频纯 MIDI 工程化】将用户通过 Suno / Lyria / Udio 生成的伴奏音频用 htdemucs 分轨、高精度锁准 BPM 与小节第 1 拍、用 Basic Pitch 清洗分轨为可编辑和声+主旋律 MIDI 主力轨，搭配商业硬鼓、锁根音 808 与 40 小节 Ableton Live 11 可编辑分轨工程；可选保留一条默认静音的原曲参考轨（绝不作为主力轨、不参与混音与自动定标）。
 ---
 
-# Suno / Lyria 音频智能重铸与 MIDI 工程化（Entry B）
+# Suno / Lyria 音频纯 MIDI 工程化（Entry B）
 
 > [!TIP]
-> **为什么这是突破“抓耳旋律天花板”的王牌入口？**
-> 让 Suno / Lyria 等专业音频大模型负责你最看重的**抓耳旋律与商业氛围灵感**，再由 **SonaLoom** 接管后续全部工程化重铸：剥离糊掉的 AI 鼓与发虚低频、提取逐小节真实根音、生成干净可编辑的双轨 MIDI（和声底 + 高声部主旋律，随时可换 `Serum / Omnisphere / Keyscape`）、自动派生主歌暗化/半速切片，并重铸商业级硬鼓、808 与 40 小节工业编排。
+> **核心定位（用户明确原则）**：本模块的目标是将 AI 音乐模型生成的成品音频**彻底 MIDI 工程化**（主力音轨 100% 为可编辑 MIDI + 独立音源，方便在 Live 11 中随时改音符、换 `Serum / Omnisphere / Keyscape` 与精细混音）。
+> - **绝不**将原音频采样作为主力音轨发声；
+> - 默认附带严格对拍的**分轨原曲参考轨**（由 `htdemucs` 4 轨源分离：`SL_Ref_Other` 伴奏乐器 / `SL_Ref_Drums` 鼓组 / `SL_Ref_Bass` 低音 / `SL_Ref_Vocals` 人声，无声轨自动跳过，保持原曲一致增益比例且**全部默认静音 `mute=True`、`is_reference=True`**），仅供需要时单听或组合取消静音做 A/B 对照；**工程中其他音轨的编排、音量、混音、按源比例自动定标与体检一律不受参考轨影响**。
 
 ---
 
@@ -25,25 +26,25 @@ PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip-prompt --style dark_synth_t
 
 ---
 
-### Step 2：根据用户需求选择重铸模式
+### Step 2：根据用户需求选择工程化模式
 
 #### 模式 A：直接 MIDI 工程化 + 一键生成 40 小节完整 Live 11 工程（默认推荐）
-- **混合模式（`--mode hybrid`，推荐默认）**：保留 Suno/Lyria 顶级原味旋律切片（`SL_Flip_Audio_Hook` + 主歌自动暗化/半速切片 `SL_Flip_Audio_Verse`），**同时附带清洗后的双轨可编辑 MIDI**（`SL_Flip_MIDI_Chords` + `SL_Flip_MIDI_Top`，方便随时在 Live 11 拖入 `Serum / Omnisphere / Keyscape` 叠层或改音符），配全新商业硬鼓 + 咬合逐小节根音的 808 + 反向吸入过渡：
+- **纯 MIDI 主力 + 默认静音原曲参考轨（`--mode midi_with_ref`，默认）**：全部主力乐器为可编辑 MIDI（`SL_Flip_MIDI_Chords` 和声底 + `SL_Flip_MIDI_Top` 高声部主旋律 + `SL_Drums_Core` 商业硬鼓 + `SL_808_Sub` 逐小节锁根音 808 + 反向吸入过渡），额外附带 1 条默认静音的 `SL_Flip_Ref_Audio` 供随时对照（完全不参与混音）：
   ```bash
   PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip "/path/to/suno_track.mp3" \
-    --bars 8 --mode hybrid --drum-style trap --bass-tail long --verse-mode dark_lowpass --render
+    --bars 8 --mode midi_with_ref --drum-style trap --bass-tail long --render
   ```
-- **纯 MIDI 工程化模式（`--mode midi_only`）**：100% 脱离音频采样，全部转为纯净可编辑分轨 MIDI（`SL_Flip_MIDI_Chords` + `SL_Flip_MIDI_Top` + `SL_Drums_Core` + `SL_808_Sub` + 反向吸入 Riser）：
+- **无参考轨纯净模式（`--mode midi_only`）**：不生成参考音频轨，工程内 100% 仅包含 MIDI 乐器轨与过渡音效：
   ```bash
   PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip "/path/to/suno_track.mp3" \
     --bars 8 --mode midi_only --drum-style rage --bass-tail punchy --render
   ```
 
 #### 模式 B：与 Co-Create 无缝联动（3 段盲听三选一）
-- 若用户一次喂进来 **3 首** Suno/Lyria 小样（或者只喂 **1 首**，让引擎自动切出 3 个不同黄金高光段落），加 `--cocreate --render` 直接推送到 Live 11 **Session View Scene 1 / 2 / 3** 供用户一键盲听对比：
+- 若用户一次喂进来 **3 首** Suno/Lyria 小样（或者只喂 **1 首**，让引擎自动切出 3 个不同黄金高光段落），加 `--cocreate --render` 直接以纯 MIDI 主力推送到 Live 11 **Session View Scene 1 / 2 / 3** 供用户一键盲听对比（参考轨同样默认静音且不参与自动定标）：
   ```bash
   PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip "/path/a.mp3" "/path/b.mp3" "/path/c.mp3" \
-    --bars 8 --mode hybrid --cocreate --render
+    --bars 8 --mode midi_with_ref --cocreate --render
   # 用户听完选定后：
   PYTHONPATH=src .venv/bin/python -m sonaloom.cli lock <A|B|C>
   # 随后按常规 Co-Create 进入 Round 2（鼓+808 三选一）与 sonaloom expand --render！
@@ -52,9 +53,8 @@ PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip-prompt --style dark_synth_t
 ---
 
 ## 常用精调参数速查
-- `--bpm 136`：当音频自带复杂切分导致自动测速倍速/半速时，可手动锁定准确 BPM；
-- `--start-sec 16.5`：手动指定从第几秒开始截取 8 小节黄金段（省略则自动按能量与旋律清晰度寻优）；
-- `--verse-mode halftime`：把主歌音频切片切换为 **HalfTime 半速降八度**（Metro Boomin / Future 标志性主副歌反差）；
+- `--bpm 136`：当音频自带复杂变速/rubato 需要手工锁定曲速时可显式指定；
+- `--start-sec 16.5`：手动指定从第几秒开始截取 8 小节黄金段（省略则自动按小节第一拍网格 + 局部强拍吸附寻优）；
 - `--bass-tail punchy`：切换为 Spinz 干脆短尾 808（默认 `long` 为厚重长尾 808）；
 - `--skip-demucs`：如果用户喂进来的音频本身已经是纯单乐器无鼓无人声干声，跳过源分离提速 5×。
-- **版权与目录卫生**：中间分离干声仅缓存于 `/tmp/sonaloom_flip/`，生成的切片 WAV 写入 Ableton `User Library/Samples/SonaLoom/`，**绝不向 git 仓库提交任何音频文件**。
+- **版权与目录卫生**：中间分离干声与扒谱切片仅缓存于 `/tmp/sonaloom_flip/`，参考轨 WAV 写入 Ableton `User Library/Samples/SonaLoom/`，**绝不向 git 仓库提交任何音频文件**。

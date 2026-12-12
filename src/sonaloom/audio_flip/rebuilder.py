@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 from typing import Any
@@ -16,42 +16,55 @@ from sonaloom.audio.transforms import (
     USER_LIBRARY_SUBFOLDER,
     _normalize_peak,
     _wait_for_user_library_uri,
-    make_halftime,
 )
 from sonaloom.bridge.backend import DawBackend
 
 
 @dataclass(frozen=True)
 class FlippedAssets:
-    """对黄金循环窗完成音频切片与分轨 MIDI 清洗后的完整交付物。"""
+    """对黄金循环窗完成清洗分轨 MIDI 工程化与可选分轨原曲静音参考轨切片后的交付物。"""
 
-    hook_wav_path: Path
-    hook_uri: str
-    verse_wav_path: Path
-    verse_uri: str
     midi_chords_notes: tuple[dict[str, Any], ...]
     midi_topline_notes: tuple[dict[str, Any], ...]
     midi_full_notes: tuple[dict[str, Any], ...]
+    ref_wav_path: Path | None = None
+    ref_uri: str | None = None
+    ref_stem_wavs: dict[str, Path] = field(default_factory=dict)
+    ref_stem_uris: dict[str, str] = field(default_factory=dict)
+    midi_source_wav_path: Path | None = None
 
 
 def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:36] or "flip"
 
 
-def _load_stereo_window(wav_path: Path, start_sec: float, duration_sec: float) -> tuple[np.ndarray, int]:
-    """从音频文件读取精确时长的立体声片段，不足处自动补零并施加 6ms 防爆音微淡入淡出。"""
-    data, sr = sf.read(str(wav_path), dtype="float64", always_2d=True)
-    if data.shape[1] == 1:
-        data = np.repeat(data, 2, axis=1)
-    elif data.shape[1] > 2:
-        data = data[:, :2]
+def _load_stereo_window(audio_path: Path, start_sec: float, duration_sec: float) -> tuple[np.ndarray, int]:
+    """从任意格式音频文件（wav/mp3/flac）读取精确时长的立体声片段，自动补零并加 6ms 防爆音微淡入淡出。"""
+    if audio_path.suffix.lower() in {".wav", ".flac", ".aiff", ".aif"}:
+        data, sr = sf.read(str(audio_path), dtype="float64", always_2d=True)
+        if data.shape[1] == 1:
+            data = np.repeat(data, 2, axis=1)
+        elif data.shape[1] > 2:
+            data = data[:, :2]
+        n_target = max(128, int(round(duration_sec * sr)))
+        s0 = max(0, int(round(start_sec * sr)))
+        s1 = min(data.shape[0], s0 + n_target)
+        out = np.zeros((n_target, 2), dtype=np.float64)
+        if s1 > s0:
+            out[: s1 - s0] = data[s0:s1]
+    else:
+        import librosa
 
-    n_target = max(128, int(round(duration_sec * sr)))
-    s0 = max(0, int(round(start_sec * sr)))
-    s1 = min(data.shape[0], s0 + n_target)
-    out = np.zeros((n_target, 2), dtype=np.float64)
-    if s1 > s0:
-        out[: s1 - s0] = data[s0:s1]
+        sr = 44100
+        y, _ = librosa.load(str(audio_path), sr=sr, mono=False, offset=max(0.0, start_sec), duration=duration_sec)
+        if y.ndim == 1:
+            y = np.stack([y, y], axis=0)
+        data = y.T.astype(np.float64)
+        n_target = max(128, int(round(duration_sec * sr)))
+        out = np.zeros((n_target, 2), dtype=np.float64)
+        copy_n = min(n_target, data.shape[0])
+        if copy_n > 0:
+            out[:copy_n] = data[:copy_n, :2]
 
     fade = min(n_target // 16, max(16, int(0.006 * sr)))
     out[:fade] *= np.linspace(0.0, 1.0, fade)[:, None]
@@ -59,59 +72,115 @@ def _load_stereo_window(wav_path: Path, start_sec: float, duration_sec: float) -
     return out, int(sr)
 
 
-def _make_dark_verse_variant(audio: np.ndarray, sr: int, *, mode: str = "dark_lowpass") -> np.ndarray:
-    """从原味 Hook 旋律切片派生 Verse 专用变体（低通暗化茧房 或 HalfTime 半速降八度）。"""
-    if mode == "halftime":
-        return make_halftime(audio, sr=sr, lowpass_hz=2200.0)
-    sos_hp = butter(2, 160.0 / (sr * 0.5), btype="high", output="sos")
-    sos_lp = butter(4, min(1650.0, sr * 0.45) / (sr * 0.5), btype="low", output="sos")
-    filtered = np.zeros_like(audio, dtype=np.float64)
-    for ch in range(2):
-        filtered[:, ch] = sosfilt(sos_lp, sosfilt(sos_hp, audio[:, ch]))
-    return _normalize_peak(filtered, target_db=-2.0)
-
-
-def export_aligned_flip_wavs(
+def export_midi_source_window(
     other_wav_path: str | Path,
     *,
     title: str,
     bpm: float,
     start_sec: float,
     bars: int,
-    verse_mode: str = "dark_lowpass",
-    output_dir: str | Path = DEFAULT_USER_LIBRARY_SAMPLES_DIR,
-    daw: DawBackend | None = None,
-) -> tuple[Path, str, Path, str]:
-    """将纯净旋律干声按整拍精确裁剪并导出 Hook 原味 + Verse 暗化双 WAV 至 Live 11 User Library。"""
+    temp_dir: str | Path = Path("/tmp/sonaloom_flip/midi_src"),
+) -> Path:
+    """将纯净乐器干声按整拍裁剪到临时目录（仅用于 Basic Pitch 扒谱，不进入 Live 11 采样库）。"""
     loop_sec = bars * 4.0 * (60.0 / bpm)
     raw_win, sr = _load_stereo_window(Path(other_wav_path), start_sec, loop_sec)
-
-    # Hook 原味版：轻高切 140 Hz 清掉残留超低频，留出干干净净的 808 通道
-    sos_hp = butter(2, 140.0 / (sr * 0.5), btype="high", output="sos")
-    hook_audio = np.zeros_like(raw_win, dtype=np.float64)
+    sos_hp = butter(2, 110.0 / (sr * 0.5), btype="high", output="sos")
+    cleaned = np.zeros_like(raw_win, dtype=np.float64)
     for ch in range(2):
-        hook_audio[:, ch] = sosfilt(sos_hp, raw_win[:, ch])
-    hook_audio = _normalize_peak(hook_audio, target_db=-1.5)
-    verse_audio = _make_dark_verse_variant(raw_win, sr, mode=verse_mode)
+        cleaned[:, ch] = sosfilt(sos_hp, raw_win[:, ch])
+    cleaned = _normalize_peak(cleaned, target_db=-1.5)
+
+    out_dir = Path(temp_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    slug = _slugify(title)
+    tag = f"{int(round(start_sec))}s_{bars}bar"
+    out_path = out_dir / f"midi_src_{slug}_{tag}.wav"
+    sf.write(str(out_path), cleaned, sr, subtype="PCM_24")
+    return out_path
+
+
+def export_reference_audio_wav(
+    source_audio_path: str | Path,
+    *,
+    title: str,
+    bpm: float,
+    start_sec: float,
+    bars: int,
+    output_dir: str | Path = DEFAULT_USER_LIBRARY_SAMPLES_DIR,
+    daw: DawBackend | None = None,
+) -> tuple[Path, str]:
+    """导出与工程严格对拍的原曲参考音频 WAV（无染色，仅作默认静音 A/B 对照轨，不参与混音）。"""
+    loop_sec = bars * 4.0 * (60.0 / bpm)
+    ref_win, sr = _load_stereo_window(Path(source_audio_path), start_sec, loop_sec)
+    ref_audio = _normalize_peak(ref_win, target_db=-1.5)
 
     out_root = Path(output_dir)
     out_root.mkdir(parents=True, exist_ok=True)
     slug = _slugify(title)
     tag = f"{int(round(start_sec))}s_{bars}bar"
-    hook_path = out_root / f"flip_{slug}_{tag}_hook.wav"
-    verse_path = out_root / f"flip_{slug}_{tag}_verse_{_slugify(verse_mode)}.wav"
-
-    sf.write(str(hook_path), hook_audio, sr, subtype="PCM_24")
-    sf.write(str(verse_path), verse_audio, sr, subtype="PCM_24")
+    ref_path = out_root / f"ref_{slug}_{tag}.wav"
+    sf.write(str(ref_path), ref_audio, sr, subtype="PCM_24")
 
     if daw is not None:
-        hook_uri = _wait_for_user_library_uri(daw, hook_path.name)
-        verse_uri = _wait_for_user_library_uri(daw, verse_path.name)
+        ref_uri = _wait_for_user_library_uri(daw, ref_path.name)
     else:
-        hook_uri = f"query:UserLibrary#Samples:{USER_LIBRARY_SUBFOLDER}:{hook_path.name}"
-        verse_uri = f"query:UserLibrary#Samples:{USER_LIBRARY_SUBFOLDER}:{verse_path.name}"
+        ref_uri = f"query:UserLibrary#Samples:{USER_LIBRARY_SUBFOLDER}:{ref_path.name}"
+    return ref_path, ref_uri
 
-    return hook_path, hook_uri, verse_path, verse_uri
+
+def export_reference_stem_wavs(
+    stem_paths: dict[str, Path],
+    *,
+    title: str,
+    bpm: float,
+    start_sec: float,
+    bars: int,
+    output_dir: str | Path = DEFAULT_USER_LIBRARY_SAMPLES_DIR,
+    daw: DawBackend | None = None,
+    min_active_rms: float = 0.002,
+) -> tuple[dict[str, Path], dict[str, str]]:
+    """导出严格对拍的分轨原曲参考 WAV（other / drums / bass / vocals，自动过滤无声轨并共用同一安全增益以保持原曲混音比例）。"""
+    loop_sec = bars * 4.0 * (60.0 / bpm)
+    loaded: dict[str, tuple[np.ndarray, int]] = {}
+    for stem_name, path in stem_paths.items():
+        if not path.exists():
+            continue
+        win, sr = _load_stereo_window(path, start_sec, loop_sec)
+        rms = float(np.sqrt(np.mean(win * win)))
+        if rms >= min_active_rms:
+            loaded[stem_name] = (win, sr)
+
+    if not loaded:
+        return {}, {}
+
+    # 计算所有非静音参考干声叠加后的统一安全增益（目标峰值 -1.5 dB），确保同时取消静音即可无削波还原原曲平衡
+    max_len = max(w.shape[0] for w, _ in loaded.values())
+    mix_sum = np.zeros((max_len, 2), dtype=np.float64)
+    max_individual = 0.0
+    for win, _ in loaded.values():
+        mix_sum[: win.shape[0]] += win
+        max_individual = max(max_individual, float(np.max(np.abs(win))))
+    ref_peak = max(max_individual, float(np.max(np.abs(mix_sum))), 1e-9)
+    shared_gain = (10.0 ** (-1.5 / 20.0)) / ref_peak
+
+    out_root = Path(output_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    slug = _slugify(title)
+    tag = f"{int(round(start_sec))}s_{bars}bar"
+
+    wav_map: dict[str, Path] = {}
+    uri_map: dict[str, str] = {}
+    for stem_name, (win, sr) in loaded.items():
+        scaled = np.clip(win * shared_gain, -0.99, 0.99)
+        out_path = out_root / f"ref_{slug}_{tag}_{_slugify(stem_name)}.wav"
+        sf.write(str(out_path), scaled, sr, subtype="PCM_24")
+        wav_map[stem_name] = out_path
+        if daw is not None:
+            uri_map[stem_name] = _wait_for_user_library_uri(daw, out_path.name)
+        else:
+            uri_map[stem_name] = f"query:UserLibrary#Samples:{USER_LIBRARY_SUBFOLDER}:{out_path.name}"
+
+    return wav_map, uri_map
 
 
 def clean_transcribed_note_events(

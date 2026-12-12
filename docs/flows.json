@@ -262,27 +262,27 @@
     },
     {
       "id": "entry_b_audio_flip",
-      "name": "入口 B：Suno / Lyria 音乐模型音频重铸与 MIDI 工程化链路",
-      "summary": "接收用户喂入的 Suno/Lyria 音频，经 htdemucs 剥离纯净旋律干声、精准测 BPM/调性/逐小节根音、Basic Pitch 清洗分轨为和声+主旋律 MIDI 并派生 Verse 暗化/半速切片，最终打包为 40 小节完整工程或 Co-Create Scene 1/2/3 试听。",
-      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip /path/to/suno.mp3 --bars 8 --mode hybrid --render",
+      "name": "入口 B：Suno / Lyria 音乐模型音频 MIDI 工程化链路",
+      "summary": "接收用户喂入的 Suno/Lyria 音频，经 htdemucs 分离干声、0.01 BPM 相位直方图与小节强拍锁相、Basic Pitch 清洗分轨为和声+主旋律 MIDI 主力轨，并可选附带默认静音的原曲对拍参考轨（不参与混音与定标），打包为 40 小节完整 MIDI 工程或 Co-Create 三选一。",
+      "trigger": "PYTHONPATH=src .venv/bin/python -m sonaloom.cli flip /path/to/suno.mp3 --bars 8 --mode midi_with_ref --render",
       "steps": [
         {
-          "stage": "1. AI 源分离与乐理测绘",
+          "stage": "1. AI 源分离与高精度节拍/调性测绘",
           "file": "src/sonaloom/audio_flip/analyzer.py",
           "symbol": "analyze_audio_for_flip",
-          "io": "输入 mp3/wav -> htdemucs 剥离 other/bass -> 精确 BPM、首拍偏移、调性、逐小节根音与黄金循环窗"
+          "io": "输入 mp3/wav -> htdemucs 剥离 other/bass/drums -> 0.01 BPM 精确曲速、小节第 1 拍相位锁定、调性、逐小节根音与黄金循环窗"
         },
         {
-          "stage": "2. 对网格切片与双轨 MIDI 清洗",
+          "stage": "2. 双轨 MIDI 清洗与分轨静音参考轨导出",
           "file": "src/sonaloom/audio_flip/rebuilder.py",
-          "symbol": "export_aligned_flip_wavs",
-          "io": "纯净 other 干声 -> User Library Hook/Verse 双 WAV + Basic Pitch 清洗分轨 MIDI（和声底 + 高声部）"
+          "symbol": "export_reference_stem_wavs",
+          "io": "纯净 other 干声送 Basic Pitch 清洗分轨 MIDI；导出对拍 4 轨原曲参考 WAV（other/drums/bass/vocals，默认静音且保持原曲比例）"
         },
         {
-          "stage": "3. 商业底盘重铸与 40 小节打包",
+          "stage": "3. 纯 MIDI 主力工程与 40 小节打包",
           "file": "src/sonaloom/audio_flip/workflow.py",
           "symbol": "flip_audio_files",
-          "io": "按逐小节真实根音生成硬鼓+808 -> 40 小节 BeatSpec（hybrid / midi_only）或 Co-Create 三选一轮次"
+          "io": "全 MIDI 主力编排（和声 + 主旋律 + 硬鼓 + 锁根音 808 + 可选静音参考轨）-> 40 小节 BeatSpec 或 Co-Create 三选一轮次"
         }
       ]
     }

@@ -141,6 +141,8 @@ def parse_beat_spec(data: dict[str, Any]) -> BeatSpec:
             lowpass_hz=float(t["lowpass_hz"]) if t.get("lowpass_hz") is not None else None,
             sends={int(k): float(v) for k, v in t.get("sends", {}).items()},
             audio_gen=_parse_audio_gen(t.get("audio_gen")),
+            mute=bool(t.get("mute", False)),
+            is_reference=bool(t.get("is_reference", False)),
         )
         for t in data["tracks"]
     )

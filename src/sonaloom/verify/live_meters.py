@@ -16,7 +16,10 @@ def audit_live_meters(
     prefix: str = "SL_",
 ) -> AuditReport:
     """播放指定秒数并采样所有 SL_ 轨道及 Master 的实时电平峰值，检测无声轨或过载轨。"""
-    managed = [t for t in daw.list_tracks() if t.name.startswith(prefix)]
+    managed = [
+        t for t in daw.list_tracks()
+        if t.name.startswith(prefix) and "ref_audio" not in t.name.lower() and "_ref_" not in t.name.lower()
+    ]
     peaks: dict[str, float] = {t.name: 0.0 for t in managed}
     master_peak = 0.0
 

@@ -80,10 +80,12 @@ def _calibrate_track_mix_db(role_hint: str, track_raw: dict[str, Any], pat_kind:
 
 
 def _calibrate_option_tracks(stage: str, opt: dict[str, Any]) -> None:
-    """原地校准单组备选轨道的安全初混 volume_db。"""
+    """原地校准单组备选轨道的安全初混 volume_db（参考音轨与默认静音轨不参与混音干预）。"""
     patterns = opt.get("patterns", {})
     clip_map = opt.get("clip_map", {})
     for tr in opt.get("tracks", []):
+        if tr.get("is_reference") or tr.get("mute"):
+            continue
         pid = clip_map.get(tr["id"], "")
         pat_kind = str(patterns.get(pid, {}).get("kind", ""))
         tr["volume_db"] = _calibrate_track_mix_db(stage, tr, pat_kind)
@@ -95,13 +97,15 @@ def apply_locked_backing_mix(
     *,
     dim_db: float = 0.0,
 ) -> dict[str, float]:
-    """原地统一设置全部已锁定轨道的初混音量（dim_db < 0 为试听聚光灯压低，0.0 为恢复标准初混）。"""
+    """原地统一设置全部已锁定轨道的初混音量（dim_db < 0 为试听聚光灯压低，0.0 为恢复标准初混；跳过参考音轨）。"""
     live_by_name = {t.name: t.index for t in daw.list_tracks()}
     applied: dict[str, float] = {}
     for role_id, role_data in session.locked_roles.items():
         patterns = role_data.get("patterns", {})
         clip_map = role_data.get("clip_map", {})
         for tr in role_data.get("tracks", []):
+            if tr.get("is_reference") or tr.get("mute"):
+                continue
             pid = clip_map.get(tr["id"], "")
             pat_kind = str(patterns.get(pid, {}).get("kind", ""))
             base_db = _calibrate_track_mix_db(role_id, tr, pat_kind)
@@ -197,6 +201,7 @@ def _build_session_track_in_daw(
         track_index,
         volume_db=track.volume_db,
         panning=track.panning,
+        mute=True if track.mute else None,
         sends=track.sends or None,
     )
     return {

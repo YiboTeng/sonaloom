@@ -45,6 +45,8 @@ class TrackSpec:
     lowpass_hz: float | None = None
     sends: dict[int, float] = field(default_factory=dict)
     audio_gen: AudioGenSpec | None = None
+    mute: bool = False
+    is_reference: bool = False
 
 
 @dataclass(frozen=True)

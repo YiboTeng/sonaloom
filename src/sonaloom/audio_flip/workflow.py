@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict
 import json
 from pathlib import Path
+import time
 from typing import Any, Sequence
 
 import librosa
@@ -16,13 +17,156 @@ from sonaloom.audio_flip.analyzer import (
     analyze_audio_for_flip,
     detect_key_and_bar_roots,
     find_golden_loop_windows,
+    measure_stem_mix_ratios,
 )
 from sonaloom.audio_flip.rebuilder import (
     FlippedAssets,
-    export_aligned_flip_wavs,
+    export_midi_source_window,
+    export_reference_audio_wav,
+    export_reference_stem_wavs,
     transcribe_wav_to_clean_midi,
 )
 from sonaloom.bridge.backend import DawBackend
+from sonaloom.cocreate.leveler import (
+    MAX_STEP_DOWN_DB,
+    MAX_STEP_UP_DB,
+    METER_TO_DB_GAIN,
+    MIN_FADER_DB,
+    _is_reference_track_name,
+)
+
+# 各默认合成器/效果链的已知初始增益补偿（离线近似，在线渲染后由实时表头闭环精准收敛）
+_ROLE_SYNTH_GAIN_COMP_DB: dict[str, float] = {
+    "drums": -2.0,
+    "bass808": -1.0,
+    "chords": -1.5,
+    "top": 0.5,
+}
+_DEFAULT_STEM_RATIOS_DB: dict[str, float] = {
+    "drums": 0.0,
+    "bass808": -1.5,
+    "top": -4.0,
+    "chords": -7.0,
+}
+
+
+def compute_proportional_mix_plan(
+    stem_ratios_db: dict[str, float] | None,
+    *,
+    anchor_meter: float = 0.72,
+    anchor_db: float = -7.5,
+) -> tuple[dict[str, float], dict[str, float]]:
+    """将输入源音频各分轨的相对响度比例（dB）映射为离线初始推子与 Live 11 实时目标表头比例。"""
+    rel = dict(_DEFAULT_STEM_RATIOS_DB)
+    if stem_ratios_db:
+        for k, v in stem_ratios_db.items():
+            if k in rel:
+                rel[k] = float(v)
+
+    fader_db: dict[str, float] = {}
+    target_meters: dict[str, float] = {}
+    for role in ("drums", "bass808", "chords", "top"):
+        raw_db = anchor_db + rel[role] + _ROLE_SYNTH_GAIN_COMP_DB[role]
+        fader_db[role] = round(max(-36.0, min(0.0, raw_db)), 2)
+        target_meters[role] = round(max(0.42, min(0.75, anchor_meter + rel[role] / METER_TO_DB_GAIN)), 4)
+
+    fader_db["fx"] = round(max(-12.0, min(-2.0, anchor_db + min(rel["chords"], rel["top"]) + 4.5)), 2)
+    return fader_db, target_meters
+
+
+def calibrate_flipped_mix_in_daw(
+    daw: DawBackend,
+    target_meters: dict[str, float],
+    *,
+    hook_slot: int = 0,
+    iterations: int = 2,
+    sample_sec: float = 2.0,
+    poll_interval: float = 0.12,
+) -> dict[str, Any]:
+    """基于输入源比例生成的 target_meters，在 Live 11 中对主力 MIDI 轨做闭环实时电平收敛（严格跳过静音参考轨）。"""
+    role_by_name = {
+        "SL_Drums_Core": "drums",
+        "SL_808_Sub": "bass808",
+        "SL_Flip_MIDI_Chords": "chords",
+        "SL_Flip_MIDI_Top": "top",
+    }
+    managed: list[tuple[int, str, str, float]] = []
+    for tr in daw.list_tracks():
+        if _is_reference_track_name(tr.name):
+            continue
+        role = role_by_name.get(tr.name)
+        if role and role in target_meters:
+            managed.append((tr.index, tr.name, role, float(target_meters[role])))
+
+    if not managed:
+        return {"calibrated": False, "reason": "no_matching_tracks", "tracks": {}}
+
+    daw.stop_playback()
+    daw.stop_all_clips()
+    history: list[dict[str, Any]] = []
+    final_report: dict[str, dict[str, Any]] = {}
+
+    try:
+        for it in range(max(1, iterations)):
+            daw.stop_all_clips()
+            for tidx, _, _, _ in managed:
+                daw.fire_clip(tidx, hook_slot)
+            daw.start_playback()
+            time.sleep(0.25)
+
+            peaks: dict[int, float] = {tidx: 0.0 for tidx, _, _, _ in managed}
+            steps = max(1, int(sample_sec / poll_interval))
+            for _ in range(steps):
+                for tidx, _, _, _ in managed:
+                    lvl = daw.get_track_meter_level(tidx)
+                    if lvl > peaks[tidx]:
+                        peaks[tidx] = lvl
+                time.sleep(poll_interval)
+            daw.stop_playback()
+
+            step_log: dict[str, Any] = {"iteration": it + 1, "adjustments": {}}
+            for tidx, name, role, target in managed:
+                measured = peaks[tidx]
+                cur_db = daw.get_track_volume_db(tidx)
+                if measured <= 1e-4:
+                    final_report[name] = {
+                        "role": role,
+                        "target_meter": target,
+                        "measured_meter": 0.0,
+                        "final_volume_db": round(cur_db, 2),
+                    }
+                    continue
+                err = target - measured
+                delta_db = max(MAX_STEP_DOWN_DB, min(MAX_STEP_UP_DB, err * METER_TO_DB_GAIN))
+                new_db = round(max(MIN_FADER_DB, min(3.0, cur_db + delta_db)), 2)
+                if abs(new_db - cur_db) >= 0.35:
+                    daw.set_track_mixer(tidx, volume_db=new_db)
+                step_log["adjustments"][name] = {
+                    "role": role,
+                    "measured_meter": round(measured, 4),
+                    "target_meter": target,
+                    "old_db": round(cur_db, 2),
+                    "new_db": new_db,
+                }
+                final_report[name] = {
+                    "role": role,
+                    "target_meter": target,
+                    "measured_meter": round(measured, 4),
+                    "final_volume_db": new_db,
+                }
+            history.append(step_log)
+    finally:
+        daw.stop_playback()
+        daw.stop_all_clips()
+        daw.switch_to_arrangement_view()
+
+    return {
+        "calibrated": True,
+        "target_meters": target_meters,
+        "iterations": len(history),
+        "tracks": final_report,
+        "history": history,
+    }
 
 
 def _root_to_808_pitch(root: str, *, octave_up: bool = False) -> str:
@@ -160,74 +304,82 @@ def build_chassis_patterns(
     }
 
 
+# 分轨参考音轨的稳定排序与命名（全部默认静音且不参与混音/自动定标）
+_REF_STEM_TRACK_META: tuple[tuple[str, str, str], ...] = (
+    ("other", "flip_ref_other", "SL_Ref_Other"),
+    ("drums", "flip_ref_drums", "SL_Ref_Drums"),
+    ("bass", "flip_ref_bass", "SL_Ref_Bass"),
+    ("vocals", "flip_ref_vocals", "SL_Ref_Vocals"),
+    ("mix", "flip_ref_audio", "SL_Ref_Audio"),
+)
+
+
+def _iter_reference_tracks(assets: FlippedAssets) -> list[tuple[str, str, str]]:
+    """返回需要挂载的 (track_id, track_name, uri) 参考轨列表（优先分轨干声，缺省回退至单条原曲参考轨）。"""
+    if assets.ref_stem_uris:
+        out: list[tuple[str, str, str]] = []
+        for stem_key, tid, tname in _REF_STEM_TRACK_META:
+            uri = assets.ref_stem_uris.get(stem_key)
+            if uri:
+                out.append((tid, tname, uri))
+        if out:
+            return out
+    if assets.ref_uri:
+        return [("flip_ref_audio", "SL_Ref_Audio", assets.ref_uri)]
+    return []
+
+
 def build_flipped_beat_spec(
     analysis: FlipAnalysis,
     assets: FlippedAssets,
     *,
     title: str | None = None,
-    mode: str = "hybrid",
+    mode: str = "midi_with_ref",
     drum_style: str = "trap",
     bass_tail: str = "long",
 ) -> dict[str, Any]:
-    """将源分离音频切片 + 清洗分轨 MIDI + 商业底盘打包为标准 40 小节 BeatSpec v1.0 JSON。
+    """将清洗分轨 MIDI + 商业底盘打包为标准 40 小节纯 MIDI 主力 BeatSpec v1.0 JSON。
 
-    - mode="hybrid"（推荐默认）：保留 AI 音频原味氛围切片（Hook 原味 + Verse 暗化），同时附上清洗后的可编辑 MIDI 轨供换音源/精修；
-    - mode="midi_only"：纯 MIDI 工程化，仅使用 Basic Pitch 清洗后的和声 MIDI + 主旋律 MIDI + 鼓组 + 808。
+    - 所有主力乐器均为可编辑 MIDI 轨（和声底 + 高声部主旋律 + 鼓组 + 808 + 过渡音效），音色与混音完全独立；
+    - mode="midi_with_ref"（默认）：额外附带 1 条默认静音的原曲对拍参考轨 `SL_Flip_Ref_Audio`（`mute=True, is_reference=True`），
+      仅供随时取消静音做 A/B 对照，绝不参与混音与自动定标；
+    - mode="midi_only"：不附带任何音频参考轨，仅输出纯 MIDI 工程。
     """
     bars = analysis.bars
     loop_beats = float(bars * 4.0)
     beat_title = title or f"SL_Flip_{analysis.title[:24]}"
     bass_preset = "operator_punchy_808_sub" if bass_tail == "punchy" else "operator_custom_808_sub"
     sat_preset = "808_yeat_grit" if drum_style == "rage" else "808_warm_clip"
+    fader_db, _ = compute_proportional_mix_plan(analysis.stem_ratios_db)
 
     tracks: list[dict[str, Any]] = []
     patterns: dict[str, dict[str, Any]] = build_chassis_patterns(
         analysis.bar_roots, bars=bars, drum_style=drum_style, bass_tail=bass_tail
     )
 
-    # 1. 音频切片轨（仅 hybrid 模式挂载，100% 保留 Suno / Lyria 顶级音色质感）
-    if mode != "midi_only":
-        tracks.append(
-            {
-                "id": "flip_audio_hook",
-                "name": "SL_Flip_Audio_Hook",
-                "instrument_uri": assets.hook_uri,
-                "volume_db": -6.5,
-                "panning": 0.0,
-                "highpass_hz": 160.0,
-                "effects": [
-                    {
-                        "uri": "catalog://fx/valhalla_vintage_verb",
-                        "preset": "dark_tape_verb",
-                        "params": {"Mix": 0.14},
-                    }
-                ],
-            }
-        )
-        tracks.append(
-            {
-                "id": "flip_audio_verse",
-                "name": "SL_Flip_Audio_Verse",
-                "instrument_uri": assets.verse_uri,
-                "volume_db": -8.0,
-                "panning": 0.0,
-                "highpass_hz": 170.0,
-            }
-        )
-        patterns["trig_flip_loop"] = {
+    # 1. 可选分轨原曲对拍参考轨（other / drums / bass / vocals 各分一轨，默认静音，绝不染色，绝不参与混音与定标）
+    ref_specs = _iter_reference_tracks(assets) if mode != "midi_only" else []
+    if ref_specs:
+        for ref_id, ref_name, ref_uri in ref_specs:
+            tracks.append(
+                {
+                    "id": ref_id,
+                    "name": ref_name,
+                    "instrument_uri": ref_uri,
+                    "volume_db": -6.0,
+                    "panning": 0.0,
+                    "mute": True,
+                    "is_reference": True,
+                }
+            )
+        patterns["trig_ref_loop"] = {
             "kind": "melodic",
             "bars": bars,
             "notes": [{"pitch": 60, "start": 0.0, "duration": round(loop_beats - 0.05, 3), "velocity": 112}],
             "modifiers": {"snap_to_scale": False},
         }
-        patterns["trig_flip_4bar"] = {
-            "kind": "melodic",
-            "bars": 4,
-            "notes": [{"pitch": 60, "start": 0.0, "duration": 15.95, "velocity": 108}],
-            "modifiers": {"snap_to_scale": False},
-        }
 
-    # 2. 清洗版可编辑 MIDI 轨（和声底 + 高声部主旋律，随时可在 Live 11 拖换 Serum / Omnisphere / Keyscape）
+    # 2. 清洗版可编辑 MIDI 主力轨（按输入源分轨比例计算音量，完全独立于参考轨）
     has_midi_chords = bool(assets.midi_chords_notes)
     has_midi_top = bool(assets.midi_topline_notes)
     if has_midi_chords:
@@ -237,7 +389,7 @@ def build_flipped_beat_spec(
                 "name": "SL_Flip_MIDI_Chords",
                 "instrument_uri": "catalog://synth/drift",
                 "instrument_preset": "drift_dark_anchor_pad",
-                "volume_db": -11.5 if mode == "midi_only" else -20.0,
+                "volume_db": fader_db["chords"],
                 "panning": 0.0,
                 "highpass_hz": 180.0,
                 "lowpass_hz": 4400.0,
@@ -259,7 +411,7 @@ def build_flipped_beat_spec(
                 "id": "flip_midi_top",
                 "name": "SL_Flip_MIDI_Top",
                 "instrument_uri": "catalog://keys/childhood_home_piano",
-                "volume_db": -6.5 if mode == "midi_only" else -16.5,
+                "volume_db": fader_db["top"],
                 "panning": 0.0,
                 "highpass_hz": 240.0,
                 "lowpass_hz": 6200.0,
@@ -275,14 +427,14 @@ def build_flipped_beat_spec(
             "modifiers": {"snap_to_scale": False},
         }
 
-    # 3. 全新商业级 MIDI 鼓组 + 808 + 自动反向吸入过渡轨
+    # 3. 商业级 MIDI 鼓组 + 808 + 自动反向吸入过渡轨（音量按源音频分轨比例映射）
     tracks.extend(
         [
             {
                 "id": "drums",
                 "name": "SL_Drums_Core",
                 "instrument_uri": "catalog://drums/808_core_kit",
-                "volume_db": -5.5,
+                "volume_db": fader_db["drums"],
                 "panning": 0.0,
                 "effects": [{"uri": "catalog://fx/drum_buss", "preset": "trap_drum_punch"}],
             },
@@ -291,7 +443,7 @@ def build_flipped_beat_spec(
                 "name": "SL_808_Sub",
                 "instrument_uri": "catalog://synth/operator",
                 "instrument_preset": bass_preset,
-                "volume_db": -8.5,
+                "volume_db": fader_db["bass808"],
                 "panning": 0.0,
                 "lowpass_hz": 650.0,
                 "effects": [{"uri": "catalog://fx/saturator", "preset": sat_preset}],
@@ -300,7 +452,7 @@ def build_flipped_beat_spec(
                 "id": "auto_riser",
                 "name": "SL_FX_Smooth_Swell",
                 "instrument_uri": "generated://audio",
-                "volume_db": -2.0,
+                "volume_db": fader_db["fx"],
                 "panning": 0.0,
                 "highpass_hz": 240.0,
                 "audio_gen": {
@@ -319,7 +471,7 @@ def build_flipped_beat_spec(
         "modifiers": {"snap_to_scale": False},
     }
 
-    # 4. 组装标准 40 小节工业减法编排矩阵
+    # 4. 组装标准 40 小节纯 MIDI 工业减法编排矩阵（参考轨仅在 8 小节段落对拍挂载且默认静音）
     intro_clips: dict[str, str] = {"auto_riser": "trig_riser_4bar"}
     hook_clips: dict[str, str] = {"drums": "drums_hook", "bass808": "bass808_hook"}
     verse_a_clips: dict[str, str] = {"drums": "drums_verse_a", "bass808": "bass808_verse"}
@@ -327,32 +479,26 @@ def build_flipped_beat_spec(
     bridge_clips: dict[str, str] = {"auto_riser": "trig_riser_4bar"}
     outro_clips: dict[str, str] = {}
 
-    if mode != "midi_only":
-        intro_clips["flip_audio_verse"] = "trig_flip_4bar"
-        hook_clips["flip_audio_hook"] = "trig_flip_loop"
-        verse_a_clips["flip_audio_verse"] = "trig_flip_loop"
-        verse_b_clips["flip_audio_verse"] = "trig_flip_4bar"
-        bridge_clips["flip_audio_verse"] = "trig_flip_4bar"
-        outro_clips["flip_audio_hook"] = "trig_flip_4bar"
+    for ref_id, _, _ in ref_specs:
+        hook_clips[ref_id] = "trig_ref_loop"
+        verse_a_clips[ref_id] = "trig_ref_loop"
 
     if has_midi_chords:
-        if mode == "midi_only":
-            intro_clips["flip_midi_chords"] = "midi_chords_main"
-            verse_a_clips["flip_midi_chords"] = "midi_chords_main"
-            verse_b_clips["flip_midi_chords"] = "midi_chords_main"
-            bridge_clips["flip_midi_chords"] = "midi_chords_main"
-            outro_clips["flip_midi_chords"] = "midi_chords_main"
+        intro_clips["flip_midi_chords"] = "midi_chords_main"
         hook_clips["flip_midi_chords"] = "midi_chords_main"
+        verse_a_clips["flip_midi_chords"] = "midi_chords_main"
+        verse_b_clips["flip_midi_chords"] = "midi_chords_main"
+        bridge_clips["flip_midi_chords"] = "midi_chords_main"
+        outro_clips["flip_midi_chords"] = "midi_chords_main"
 
     if has_midi_top:
         hook_clips["flip_midi_top"] = "midi_top_main"
-        if mode == "midi_only":
-            outro_clips["flip_midi_top"] = "midi_top_main"
-            if not has_midi_chords:
-                intro_clips["flip_midi_top"] = "midi_top_main"
-                verse_a_clips["flip_midi_top"] = "midi_top_main"
-                verse_b_clips["flip_midi_top"] = "midi_top_main"
-                bridge_clips["flip_midi_top"] = "midi_top_main"
+        outro_clips["flip_midi_top"] = "midi_top_main"
+        if not has_midi_chords:
+            intro_clips["flip_midi_top"] = "midi_top_main"
+            verse_a_clips["flip_midi_top"] = "midi_top_main"
+            verse_b_clips["flip_midi_top"] = "midi_top_main"
+            bridge_clips["flip_midi_top"] = "midi_top_main"
 
     arrangement = [
         {"name": "Intro", "bars": 4, "clips": intro_clips},
@@ -382,9 +528,9 @@ def build_flipped_beat_spec(
 def build_flip_cocreate_round(
     candidates: Sequence[tuple[FlipAnalysis, FlippedAssets]],
     *,
-    mode: str = "hybrid",
+    mode: str = "midi_with_ref",
 ) -> dict[str, Any]:
-    """将 1–3 个 AI 音频重铸候选打包为 Co-Create Round 1（Scene 1/2/3 一键盲听选最炸的一段）。"""
+    """将 1–3 个 AI 音频 MIDI 工程化候选打包为 Co-Create Round 1（Scene 1/2/3 纯 MIDI 盲听，参考轨默认静音）。"""
     if not candidates:
         raise ValueError("Need at least 1 flip candidate to build Co-Create round.")
     first = candidates[0][0]
@@ -393,27 +539,29 @@ def build_flip_cocreate_round(
 
     for key, (ana, assets) in zip(option_keys, candidates[:3]):
         loop_beats = float(ana.bars * 4.0)
+        fader_db, _ = compute_proportional_mix_plan(ana.stem_ratios_db)
         tracks: list[dict[str, Any]] = []
         patterns: dict[str, dict[str, Any]] = {}
         clip_map: dict[str, str] = {}
 
-        if mode != "midi_only":
+        if assets.midi_chords_notes:
             tracks.append(
                 {
-                    "id": "flip_audio",
-                    "name": "SL_Flip_Hook",
-                    "instrument_uri": assets.hook_uri,
-                    "volume_db": -6.5,
-                    "highpass_hz": 160.0,
+                    "id": "flip_midi_chords",
+                    "name": "SL_Flip_MIDI_Chords",
+                    "instrument_uri": "catalog://synth/drift",
+                    "instrument_preset": "drift_dark_anchor_pad",
+                    "volume_db": fader_db["chords"],
+                    "highpass_hz": 180.0,
                 }
             )
-            patterns["trig_loop"] = {
+            patterns["midi_chords"] = {
                 "kind": "melodic",
                 "bars": ana.bars,
-                "notes": [{"pitch": 60, "start": 0.0, "duration": round(loop_beats - 0.05, 3), "velocity": 112}],
+                "notes": list(assets.midi_chords_notes),
                 "modifiers": {"snap_to_scale": False},
             }
-            clip_map["flip_audio"] = "trig_loop"
+            clip_map["flip_midi_chords"] = "midi_chords"
 
         if assets.midi_topline_notes:
             tracks.append(
@@ -421,7 +569,7 @@ def build_flip_cocreate_round(
                     "id": "flip_midi_top",
                     "name": "SL_Flip_MIDI_Top",
                     "instrument_uri": "catalog://keys/childhood_home_piano",
-                    "volume_db": -6.5 if mode == "midi_only" else -16.5,
+                    "volume_db": fader_db["top"],
                     "highpass_hz": 240.0,
                 }
             )
@@ -433,24 +581,26 @@ def build_flip_cocreate_round(
             }
             clip_map["flip_midi_top"] = "midi_top"
 
-        if mode == "midi_only" and assets.midi_chords_notes:
-            tracks.append(
-                {
-                    "id": "flip_midi_chords",
-                    "name": "SL_Flip_MIDI_Chords",
-                    "instrument_uri": "catalog://synth/drift",
-                    "instrument_preset": "drift_dark_anchor_pad",
-                    "volume_db": -11.5,
-                    "highpass_hz": 180.0,
-                }
-            )
-            patterns["midi_chords"] = {
+        ref_specs = _iter_reference_tracks(assets) if mode != "midi_only" else []
+        if ref_specs:
+            patterns["trig_ref_loop"] = {
                 "kind": "melodic",
                 "bars": ana.bars,
-                "notes": list(assets.midi_chords_notes),
+                "notes": [{"pitch": 60, "start": 0.0, "duration": round(loop_beats - 0.05, 3), "velocity": 112}],
                 "modifiers": {"snap_to_scale": False},
             }
-            clip_map["flip_midi_chords"] = "midi_chords"
+            for ref_id, ref_name, ref_uri in ref_specs:
+                tracks.append(
+                    {
+                        "id": ref_id,
+                        "name": ref_name,
+                        "instrument_uri": ref_uri,
+                        "volume_db": -6.0,
+                        "mute": True,
+                        "is_reference": True,
+                    }
+                )
+                clip_map[ref_id] = "trig_ref_loop"
 
         options[key] = {
             "label": f"{ana.title[:16]}_{int(round(ana.window_start_sec))}s",
@@ -482,7 +632,7 @@ def flip_audio_files(
     bars: int = 8,
     bpm_override: float | None = None,
     start_sec: float | None = None,
-    mode: str = "hybrid",
+    mode: str = "midi_with_ref",
     drum_style: str = "trap",
     bass_tail: str = "long",
     verse_mode: str = "dark_lowpass",
@@ -493,10 +643,11 @@ def flip_audio_files(
     cache_dir: str | Path = DEFAULT_FLIP_CACHE_DIR,
     daw: DawBackend | None = None,
 ) -> dict[str, Any]:
-    """Entry B 总调度：支持单曲直出 40 小节 BeatSpec，或单曲切 3 高光段 / 3 曲对比打包 Co-Create Round。"""
+    """Entry B 总调度：纯 MIDI 工程化直出 40 小节 BeatSpec（可选默认静音原曲参考轨），或打包 Co-Create 三选一。"""
     if not audio_paths:
         raise ValueError("At least one audio file path is required.")
 
+    include_ref = mode != "midi_only"
     candidates: list[tuple[FlipAnalysis, FlippedAssets]] = []
     if cocreate and len(audio_paths) == 1 and start_sec is None:
         # 单首音频开启 --cocreate：自动寻找 3 个不重叠的黄金段落作为 Scene 1/2/3 A/B/C 备选
@@ -513,12 +664,26 @@ def flip_audio_files(
             if base_ana.bass_stem_path is not None
             else None
         )
+        drums_mono = (
+            librosa.load(str(base_ana.drums_stem_path), sr=base_ana.sample_rate, mono=True)[0]
+            if base_ana.drums_stem_path is not None
+            else None
+        )
         windows = find_golden_loop_windows(
-            other_mono, sr, bpm=base_ana.bpm, downbeat_sec=base_ana.downbeat_sec, bars=bars, count=3
+            other_mono,
+            sr,
+            bpm=base_ana.bpm,
+            downbeat_sec=base_ana.downbeat_sec,
+            bars=bars,
+            count=3,
+            drums_mono=drums_mono,
         )
         for ws in windows:
             kr, sc, roots = detect_key_and_bar_roots(
                 other_mono, bass_mono, sr, bpm=base_ana.bpm, start_sec=ws, bars=bars
+            )
+            ratios = measure_stem_mix_ratios(
+                other_mono, bass_mono, drums_mono, sr, start_sec=ws, bars=bars, bpm=base_ana.bpm
             )
             ana = FlipAnalysis(
                 source_path=base_ana.source_path,
@@ -533,13 +698,17 @@ def flip_audio_files(
                 other_stem_path=base_ana.other_stem_path,
                 bass_stem_path=base_ana.bass_stem_path,
                 sample_rate=base_ana.sample_rate,
+                drums_stem_path=base_ana.drums_stem_path,
+                vocals_stem_path=base_ana.vocals_stem_path,
+                stem_ratios_db=ratios,
             )
             candidates.append(
                 _build_assets_for_analysis(
                     ana,
-                    verse_mode=verse_mode,
+                    include_ref=include_ref,
                     skip_midi=skip_midi,
                     output_samples_dir=output_samples_dir,
+                    cache_dir=cache_dir,
                     daw=daw,
                 )
             )
@@ -556,9 +725,10 @@ def flip_audio_files(
             candidates.append(
                 _build_assets_for_analysis(
                     ana,
-                    verse_mode=verse_mode,
+                    include_ref=include_ref,
                     skip_midi=skip_midi,
                     output_samples_dir=output_samples_dir,
+                    cache_dir=cache_dir,
                     daw=daw,
                 )
             )
@@ -570,8 +740,11 @@ def flip_audio_files(
             "key": f"{ana.key_root} {ana.scale}",
             "window_start_sec": ana.window_start_sec,
             "bar_roots": list(ana.bar_roots),
-            "hook_wav": str(assets.hook_wav_path),
-            "verse_wav": str(assets.verse_wav_path),
+            "stem_ratios_db": dict(ana.stem_ratios_db),
+            "target_meters": compute_proportional_mix_plan(ana.stem_ratios_db)[1],
+            "ref_wav": str(assets.ref_wav_path) if assets.ref_wav_path else None,
+            "ref_stems": {k: str(p) for k, p in assets.ref_stem_wavs.items()},
+            "ref_muted_by_default": bool(assets.ref_stem_wavs or assets.ref_wav_path),
             "midi_chords_notes": len(assets.midi_chords_notes),
             "midi_topline_notes": len(assets.midi_topline_notes),
         }
@@ -602,34 +775,74 @@ def flip_audio_files(
 def _build_assets_for_analysis(
     ana: FlipAnalysis,
     *,
-    verse_mode: str,
+    include_ref: bool,
     skip_midi: bool,
     output_samples_dir: str | Path,
+    cache_dir: str | Path,
     daw: DawBackend | None,
 ) -> tuple[FlipAnalysis, FlippedAssets]:
-    hook_wav, hook_uri, verse_wav, verse_uri = export_aligned_flip_wavs(
+    midi_src_wav = export_midi_source_window(
         ana.other_stem_path,
         title=ana.title,
         bpm=ana.bpm,
         start_sec=ana.window_start_sec,
         bars=ana.bars,
-        verse_mode=verse_mode,
-        output_dir=output_samples_dir,
-        daw=daw,
+        temp_dir=Path(cache_dir) / "midi_src",
     )
+    ref_wav: Path | None = None
+    ref_uri: str | None = None
+    ref_stem_wavs: dict[str, Path] = {}
+    ref_stem_uris: dict[str, str] = {}
+    if include_ref:
+        stem_inputs: dict[str, Path] = {}
+        # 只要经过 Demucs 分轨（存在 drums/bass/vocals 任意分轨），就把全部非静音分轨各自导成独立参考轨
+        if any(p is not None for p in (ana.drums_stem_path, ana.bass_stem_path, ana.vocals_stem_path)):
+            stem_inputs["other"] = ana.other_stem_path
+            if ana.drums_stem_path is not None:
+                stem_inputs["drums"] = ana.drums_stem_path
+            if ana.bass_stem_path is not None:
+                stem_inputs["bass"] = ana.bass_stem_path
+            if ana.vocals_stem_path is not None:
+                stem_inputs["vocals"] = ana.vocals_stem_path
+            ref_stem_wavs, ref_stem_uris = export_reference_stem_wavs(
+                stem_inputs,
+                title=ana.title,
+                bpm=ana.bpm,
+                start_sec=ana.window_start_sec,
+                bars=ana.bars,
+                output_dir=output_samples_dir,
+                daw=daw,
+            )
+            if ref_stem_wavs:
+                first_key = "other" if "other" in ref_stem_wavs else next(iter(ref_stem_wavs))
+                ref_wav = ref_stem_wavs[first_key]
+                ref_uri = ref_stem_uris[first_key]
+        else:
+            ref_wav, ref_uri = export_reference_audio_wav(
+                ana.source_path,
+                title=ana.title,
+                bpm=ana.bpm,
+                start_sec=ana.window_start_sec,
+                bars=ana.bars,
+                output_dir=output_samples_dir,
+                daw=daw,
+            )
+            ref_stem_wavs = {"mix": ref_wav}
+            ref_stem_uris = {"mix": ref_uri}
     if skip_midi:
         chords_n, top_n, full_n = (), (), ()
     else:
-        chords_n, top_n, full_n = transcribe_wav_to_clean_midi(hook_wav, bpm=ana.bpm, bars=ana.bars)
+        chords_n, top_n, full_n = transcribe_wav_to_clean_midi(midi_src_wav, bpm=ana.bpm, bars=ana.bars)
     return (
         ana,
         FlippedAssets(
-            hook_wav_path=hook_wav,
-            hook_uri=hook_uri,
-            verse_wav_path=verse_wav,
-            verse_uri=verse_uri,
             midi_chords_notes=chords_n,
             midi_topline_notes=top_n,
             midi_full_notes=full_n,
+            ref_wav_path=ref_wav,
+            ref_uri=ref_uri,
+            ref_stem_wavs=ref_stem_wavs,
+            ref_stem_uris=ref_stem_uris,
+            midi_source_wav_path=midi_src_wav,
         ),
     )

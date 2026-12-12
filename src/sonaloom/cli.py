@@ -11,7 +11,11 @@ from typing import Sequence
 
 from sonaloom import __version__
 from sonaloom.audio import prepare_generated_audio_assets
-from sonaloom.audio_flip import build_music_model_prompts, flip_audio_files
+from sonaloom.audio_flip import (
+    build_music_model_prompts,
+    calibrate_flipped_mix_in_daw,
+    flip_audio_files,
+)
 from sonaloom.bridge import AbletonMcpAdapter, render_beat_to_daw, tweak_track_in_place
 from sonaloom.catalog import (
     DEFAULT_CATALOG_PATH,
@@ -210,7 +214,12 @@ def build_parser() -> argparse.ArgumentParser:
     flip_p.add_argument("--bars", type=int, default=8, help="核心循环小节数（默认 8）")
     flip_p.add_argument("--bpm", type=float, default=None, help="手动指定 BPM（省略则自动精准检测）")
     flip_p.add_argument("--start-sec", type=float, default=None, help="手动指定切片起始秒数（省略则自动寻优黄金循环窗）")
-    flip_p.add_argument("--mode", choices=["hybrid", "midi_only"], default="hybrid", help="hybrid=原味音频切片+可编辑MIDI；midi_only=纯MIDI工程化")
+    flip_p.add_argument(
+        "--mode",
+        choices=["midi_with_ref", "midi_only"],
+        default="midi_with_ref",
+        help="midi_with_ref=纯MIDI工程化+默认静音原曲参考轨(默认)；midi_only=纯MIDI工程化(不含参考轨)",
+    )
     flip_p.add_argument("--drum-style", choices=["trap", "rage", "dark"], default="trap", help="重铸鼓组风格")
     flip_p.add_argument("--bass-tail", choices=["long", "punchy"], default="long", help="重铸 808 尾音形态（长延音或 Spinz 短尾）")
     flip_p.add_argument("--verse-mode", choices=["dark_lowpass", "halftime"], default="dark_lowpass", help="主歌旋律变体（低通暗化或 HalfTime 半速）")
@@ -220,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     flip_p.add_argument("--out", default="work/flipped_beat.json", help="生成的 BeatSpec 或 Co-Create Round JSON 输出路径")
     flip_p.add_argument("--catalog", default=str(DEFAULT_CATALOG_PATH), help="资产索引 JSON 路径")
     flip_p.add_argument("--render", action="store_true", help="生成后立即推送/渲染至 Ableton Live 11")
+    flip_p.add_argument("--no-auto-level", action="store_true", help="渲染后跳过按源音频比例执行的实时表头闭环定标")
     flip_p.add_argument("--keep-existing", action="store_true", help="渲染时保留已有 SL_ 轨道")
     flip_p.add_argument("--play", action="store_true", help="渲染完成后自动播放")
     flip_p.add_argument("--host", default="127.0.0.1")
@@ -471,8 +481,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                     compiled,
                     daw,
                     replace_managed=not args.keep_existing,
-                    auto_play=args.play,
+                    auto_play=False,
                 )
+                if not args.no_auto_level and flipped["analyses"]:
+                    target_meters = flipped["analyses"][0].get("target_meters", {})
+                    if target_meters:
+                        cal = calibrate_flipped_mix_in_daw(daw, target_meters)
+                        report["mix_calibration"] = cal
+                        # 将实测闭环收敛后的推子同步回写 JSON，保证落盘配置与 Live 11 一致
+                        by_name = cal.get("tracks", {})
+                        for tr in flipped["payload"].get("tracks", []):
+                            if tr.get("name") in by_name and not tr.get("is_reference"):
+                                tr["volume_db"] = by_name[tr["name"]]["final_volume_db"]
+                        out_path.write_text(
+                            json.dumps(flipped["payload"], ensure_ascii=False, indent=2), encoding="utf-8"
+                        )
+                if args.play:
+                    daw.start_playback()
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
 

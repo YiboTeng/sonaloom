@@ -67,7 +67,11 @@ def lint_composition(spec: BeatSpec, compiled: CompiledBeat) -> list[Composition
             clip_lookup[(ct.spec.id, clip.name)] = clip
 
     for sec in spec.arrangement:
-        active_items = [(tid, pid, track_by_id[tid], spec.patterns[pid]) for tid, pid in sec.clips.items()]
+        active_items = [
+            (tid, pid, track_by_id[tid], spec.patterns[pid])
+            for tid, pid in sec.clips.items()
+            if not (track_by_id[tid].is_reference or track_by_id[tid].mute)
+        ]
 
         # 1. 多轨同时发声时的同旋律/同源音频机械复制检测（允许合理八度叠层，只拦高重合复制）
         for i in range(len(active_items)):
